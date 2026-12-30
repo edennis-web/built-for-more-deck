@@ -403,12 +403,12 @@ const warm=(set,z,ok)=>set.forEach(([n,f],i)=>setTimeout(()=>{if(ok())still(n,f,
 
 // ---------- the deck ----------
 // [drawing, seconds until everything stands still]
-const S=[[BW,3.5],[EM,3.7],[CARDS,3.1],[LIVE,900],[ROLLS,900],[NIGHT,900],[FLAT,900],[PC,900],[MAIL,900],[GRID,900],[WALL,3.2]];
+const S=[[BW,3.5],[EM,3.7],[CARDS,3.1],[ROLLS,900],[NIGHT,900],[FLAT,900],[PC,900],[MAIL,900],[GRID,900],[WALL,3.2]];
 const cv=document.getElementById('c'),X=cv.getContext('2d');let cur=-1,run=0,cap=2,last=0;
 // the picture is 16:9 in the middle, its ground goes on to the edges of any screen. sharp up to twice full HD
 const paint=(t,still)=>{last=t;const W=innerWidth,H=innerHeight,z=Math.min(W/1920,H/1080),q=Math.min(devicePixelRatio,Math.max(1,(still?2:cap)/z)),w=Math.round(W*q),h=Math.round(H*q),k=z*q;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}EX=(w/k-1920)/2;EY=(h/k-1080)/2;X.setTransform(k,0,0,k,EX*k,EY*k);X.globalAlpha=1;X.globalCompositeOperation='source-over';S[cur][0](X,t,still);
   // slide number, in the corner of the screen itself
-  const s=String(cur+1).padStart(3,'0');if(S[cur][0])mono(X,s,1840+EX-mw(X,s)*13,1025+EY,13,[WALL,MAIL,NIGHT].includes(S[cur][0])||(cur===3&&Math.floor(t/2.1)%6===4)?W_:K)};
+  const s=String(cur+1).padStart(3,'0');if(S[cur][0])mono(X,s,1840+EX-mw(X,s)*13,1025+EY,13,[WALL,MAIL,NIGHT].includes(S[cur][0])?W_:K)};
 const btn=id=>document.getElementById(id);
 const go=(n,mode)=>{n=Math.max(0,Math.min(S.length-1,n));if(n===cur&&mode===undefined)return;cur=n;const id=++run,E=S[n][1];btn('prev').disabled=!n;btn('next').disabled=n===S.length-1;history.replaceState(null,'','#'+(n+1));if(mode==='end')return paint(E,1);paint(0);
   let t0=0,k=0,w0=0,wk=0;const step=now=>{if(id!==run)return;if(!t0)t0=w0=now;const t=Math.min(E,(now-t0)/1000);paint(t,t>=E);k++;if(++wk===10){if(now-w0>200)cap=Math.max(1,cap-.25);wk=0;w0=now}if(t<E)requestAnimationFrame(step);else{(window.__stat=window.__stat||{})[n+1]=Math.round(k/t);if(S[n+1]?.[0].set)warm(S[n+1][0].set,X.getTransform().a,()=>id===run)}};requestAnimationFrame(step)};
