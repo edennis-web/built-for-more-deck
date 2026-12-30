@@ -221,7 +221,7 @@ const TINT={KICKOFF:['#FDECB4','#F9DB88'],INNOVATION:['#BFE6FB','#74C9F6'],TOGET
 // the light on the disco cube: small squares that turn, grow and shrink like stars. x, y, size, start
 const SPK=[[92,-92,34,0],[152,-136,17,.75],[150,-44,12,1.4],[-104,-104,20,1.1],[-120,82,13,.35]];
 const spark=(c,x,y,t)=>{if(t<=0)return;SPK.forEach(([a,b,r,d])=>{const u=t-d;if(u<0)return;const k=Math.pow(Math.sin(u*PI/2.2),2);if(k<.004)return;c.save();c.translate(x+a,y+b);c.rotate(PI/4+soft((u/2.2)%1)*PI/2);c.fillStyle='#F2A900';c.fillRect(-r*k,-r*k,2*r*k,2*r*k);c.restore()})};
-const GRID=(c,t)=>{base(c,LT);Object.keys(SH).forEach((e,i)=>{const d=i*.16,x=320+i%3*640,y=(i/3|0)*540+236,p=seg(t,d,2+d);if(e==='KICKOFF'){c.fillStyle='#D9B25C';c.fillRect(x-1.5,-EY-2,3,(y-172*.982+EY+2)*glide(seg(t,0,.6)))}draw(c,SH[e],x,y,172,ladder(TINT[e]),p);if(e==='KICKOFF'){spark(c,x,y,t-1.9)}riseM(c,e,x-mw(c,e)*15/2,y+226,15,K,seg(t,d+1.2,d+2))})};
+const GRID=(c,t)=>{base(c,LT);Object.keys(SH).forEach((e,i)=>{const d=i*.16,x=320+i%3*640,y=(i/3|0)*540+236,p=seg(t,d,2+d);if(e==='KICKOFF'){c.fillStyle='#F2B21C';c.fillRect(x-2.5,-EY-2,5,(y-172*.982+EY+2)*glide(seg(t,0,.6)))}draw(c,SH[e],x,y,172,ladder(TINT[e]),p);if(e==='KICKOFF'){spark(c,x,y,t-1.9)}riseM(c,e,x-mw(c,e)*15/2,y+226,15,K,seg(t,d+1.2,d+2))})};
 // ---------- 7. the same shapes very large, as posters ----------
 const PO=[['INNOVATION',CY,'#E9F7FF',.0,W_],['TOGETHER','#FF4A23','#FFC2B0',0,W_],['GROWTH',DB,'#8CC4FF',0,W_]];
 const WALL=(c,t)=>PO.forEach(([e,bg,ti,_,ink_],i)=>cell(c,i*640,0,640,1080,bg,(w,h)=>{const d=i*.18,at_=[[w/2,h*.475,415],[w,h*.43,440],[w/2-230,h*.555,470]][i];
@@ -268,7 +268,7 @@ const paleGold=c=>{paleMake(c);c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(
 const OFFX=(c,x,cap)=>{const w=s=>wd(c,s),f=w('F'),ff=w('FF')-f;return[x,x+(w('OFF')-w('FF'))*cap,x+(w('OFF')-w('FF')+ff)*cap]};
 const sign=(c,t,x=1690)=>{const a=seg(t,2.2,3);if(a>0){c.save();c.globalAlpha=soft(a);airis(c,x,80,170,K);c.restore()}};
 // ---------- 5. Kickoff: the three squares of the logo roll in behind the word. the last one stops on its corner, the thread catches it and it becomes the disco cube that goes on turning ----------
-const R5={F:1000,H:750,X:1512,big:960};let ST5=null;
+const R5={F:1000,H:750,X:1512,big:1010};let ST5=null;
 const ROLLS=(c,t)=>{const{F,H,X,big}=R5,g=.12,k1=heavyM(c,'KICK',100)[1]/100,cap=1760/(k1+g+2+g),k=H/MH,x=X-pose(2)[0]*k,at_=2.7,u=t-at_,q=put(pose(2),x,F,k),Z=q[2]/TB.side,top=F-(2+g)*cap,wk=k1*cap;
   const back=c=>{OX=0;base(c,LT);gmark(c,x,F,H,roll1(seg(t,0,2.55)),0,u>0);riseH(c,'KICK',80,top,cap,K,seg(t,.5,1.7));riseH(c,'OFF',80,F-cap,cap,K,seg(t,.7,1.9))};
   // once the words and squares stand still they are painted one last time and kept
@@ -291,11 +291,13 @@ const NIGHT=(c,t)=>{base(c,K);const{X,z,big,P}=NT,cap=1760/heavyM(c,'KICKOFF',10
 // ---------- 7 + 8. Kickoff opener, flat: the KICKOFF square of the shapes slide, very large. one square comes down on the thread and opens into sixteen see-through ones, then the crossings flash like mirrors ----------
 const FS={z:1.24,c:['#FEEDB6','#FCDF90']};
 // how the squares move, m: 1 = they turn over one after the other, row by row, like the mirrors of a disco ball. 2 = two deeper squares roll along the inside of the edge. 3 = all sixteen slide together and apart again
+// what the flat square hangs on, y = its top corner: one flat line in the yellow of the small squares, never the metal thread of the disco cube
+const flatThread=(c,X,y0,y)=>{c.fillStyle='#F2B21C';c.fillRect(X-5,y0,10,y+5-y0)};
 const dropSq=(c,t,X,Y0,D,sp,m)=>{const N=4,e=D/N,mw=Math.max(0,t-2.9),p=(glide(seg(t,.95,2.6))*.45+soft(seg(t,.95,2.6))*.55)*(m===3?1-.24*(.5-.5*Math.cos(mw*1.15)):1),z=FS.z,Y=lerp(-420-EY,Y0,glide(seg(t,.05,1.05))),PY=-EY-1500,
   // th = the turn around the thread, f = distance of the eye. pr: a point of the square, seen from the front
   w0=Math.max(0,t-1.6),on=soft(Math.min(1,w0/2.2)),th=on*.34*Math.sin(w0*.75),ti=on*.07*Math.sin(w0*.52+1),f=2100,cs=Math.cos(th),sn=Math.sin(th),pr=(x,y,d)=>{const q=d*cs-x*sn,k=f/(f+q+y*ti);return[X+(x*cs+d*sn)*k,Y+y*k]},
   quad=(a,b,s,r,d,fl=1)=>{const x=(a-b)*e*p*.7071,y=(a+b)*e*p*.7071,h=s*.7071;c.beginPath();for(let i=0;i<4;i++){const v=pr(x+h*Math.cos(r+i*PI/2)*fl,y+h*Math.sin(r+i*PI/2),d);i?c.lineTo(...v):c.moveTo(...v)}c.closePath();c.fill()};
-  c.save();c.translate(X,PY);c.rotate((Math.sin(t*1.9)*.010*Math.exp(-t*.5)+Math.sin(t*.8)*.0035)*seg(t,.6,1.2));c.translate(-X,-PY);cord(c,X,PY,pr(0,-3*e*p*.7071-z*e*.7071,0)[1]+3);c.save();c.globalCompositeOperation='multiply';
+  c.save();c.translate(X,PY);c.rotate((Math.sin(t*1.9)*.010*Math.exp(-t*.5)+Math.sin(t*.8)*.0035)*seg(t,.6,1.2));c.translate(-X,-PY);flatThread(c,X,PY,pr(0,-3*e*p*.7071-z*e*.7071,0)[1]);c.save();c.globalCompositeOperation='multiply';
   // the copies lie exactly on the first square and take on colour as they leave it
   for(let i=0;i<N;i++)for(let j=0;j<N;j++){const v=(i===1?1:cl(p*1.6))*(j===1?1:cl(p*1.6));if(v<=0)continue;c.fillStyle=mix('#FFFFFF',mix(FS.c[0],FS.c[1],(i+j)/6),v);quad(i-1.5,j-1.5,z*e,0,0,m===1?Math.cos(PI*soft(((mw+4.4-(i+j)*.2)%4.4)/1.3)*(mw>(i+j)*.2?1:0)):1)}
   if(m===2&&mw>0)for(let n=0;n<2;n++){const T=.72,q=mw/T,st=Math.floor(q),f=soft(Math.min(1,(q-st)/.86))*PI/2,sd=z,k=st%3,o=2.12,C=Math.cos(f),Q=Math.sin(f);
