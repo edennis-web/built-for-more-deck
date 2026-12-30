@@ -221,7 +221,7 @@ const TINT={KICKOFF:['#FDECB4','#F9DB88'],INNOVATION:['#BFE6FB','#74C9F6'],TOGET
 // the light on the disco cube: small squares that turn, grow and shrink like stars. x, y, size, start
 const SPK=[[92,-92,34,0],[152,-136,17,.75],[150,-44,12,1.4],[-104,-104,20,1.1],[-120,82,13,.35]];
 const spark=(c,x,y,t)=>{if(t<=0)return;SPK.forEach(([a,b,r,d])=>{const u=t-d;if(u<0)return;const k=Math.pow(Math.sin(u*PI/2.2),2);if(k<.004)return;c.save();c.translate(x+a,y+b);c.rotate(PI/4+soft((u/2.2)%1)*PI/2);c.fillStyle='#F2A900';c.fillRect(-r*k,-r*k,2*r*k,2*r*k);c.restore()})};
-const GRID=(c,t)=>{base(c,LT);Object.keys(SH).forEach((e,i)=>{const d=i*.16,x=320+i%3*640,y=(i/3|0)*540+236,p=seg(t,d,2+d);if(e==='KICKOFF'){c.fillStyle='#F2B21C';c.fillRect(x-2.5,-EY-2,5,(y-172*.982+EY+2)*glide(seg(t,0,.6)))}draw(c,SH[e],x,y,172,ladder(TINT[e]),p);if(e==='KICKOFF'){spark(c,x,y,t-1.9)}riseM(c,e,x-mw(c,e)*15/2,y+226,15,K,seg(t,d+1.2,d+2))})};
+const GRID=(c,t)=>{base(c,LT);Object.keys(SH).forEach((e,i)=>{const d=i*.16,x=320+i%3*640,y=(i/3|0)*540+236,p=seg(t,d,2+d);if(e==='KICKOFF'){c.fillStyle='#EFC766';c.fillRect(x-2.5,-EY-2,5,(y-172*.982+EY+2)*glide(seg(t,0,.6)))}draw(c,SH[e],x,y,172,ladder(TINT[e]),p);if(e==='KICKOFF'){spark(c,x,y,t-1.9)}riseM(c,e,x-mw(c,e)*15/2,y+226,15,K,seg(t,d+1.2,d+2))})};
 // ---------- 7. the same shapes very large, as posters ----------
 const PO=[['INNOVATION',CY,'#E9F7FF',.0,W_],['TOGETHER','#FF4A23','#FFC2B0',0,W_],['GROWTH',DB,'#8CC4FF',0,W_]];
 const WALL=(c,t)=>PO.forEach(([e,bg,ti,_,ink_],i)=>cell(c,i*640,0,640,1080,bg,(w,h)=>{const d=i*.18,at_=[[w/2,h*.475,415],[w,h*.43,440],[w/2-230,h*.555,470]][i];
@@ -275,7 +275,7 @@ const ROLLS=(c,t)=>{const{F,H,X,big}=R5,g=.12,k1=heavyM(c,'KICK',100)[1]/100,cap
   if(u<=0)back(c);else{const{width:w,height:h}=c.canvas;if(!ST5||ST5.width!==w||ST5.height!==h){ST5=document.createElement('canvas');ST5.width=w;ST5.height=h;const o=ST5.getContext('2d');o.setTransform(c.getTransform());back(o)}c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(ST5,0,0);c.restore()}
   if(u<0)warm3(Math.max(big,Z)*c.getTransform().a);
   // the thread hangs a little further to the right. it reaches the square at a slant, lifts it and lets it swing over like a pendulum until it hangs straight. dx: how far, more on a wide screen, and never over the edge
-  if(t>1.9){const dx=20+Math.min(64,Math.max(0,EX)*.4),w=Math.max(0,u),v=soft(seg(w,.9,2.7)),ZZ=lerp(Z,big,v),P=lerp(F-H-TB.top*Z,F-.885*big,v),y0=-EY-900,ya=P+TB.top*ZZ,off=-dx*Math.exp(-1.3*w)*(Math.cos(1.9*w)+1.3/1.9*Math.sin(1.9*w)),up=-30*Math.pow(Math.sin(PI*seg(w,.1,2.7)),2),yt=ya+up,ph=Math.atan2(-off,yt-y0);
+  if(t>1.9){const dx=14+Math.min(44,Math.max(0,EX)*.4),w=Math.max(0,u),v=soft(seg(w,.9,2.7)),ZZ=lerp(Z,big,v),P=lerp(F-H-TB.top*Z,F-.885*big,v),y0=-EY-900,ya=P+TB.top*ZZ,off=-dx*Math.exp(-1.3*w)*(Math.cos(1.9*w)+1.3/1.9*Math.sin(1.9*w)),up=-30*Math.pow(Math.sin(PI*seg(w,.1,2.7)),2),yt=ya+up,ph=Math.atan2(-off,yt-y0);
     c.save();c.translate(X+dx,y0);c.rotate(ph);cord(c,0,0,lerp(-EY-20-y0,Math.hypot(off,yt-y0)+3,glide(seg(t,1.9,at_))));c.restore();
     c.save();c.translate(X+dx+off,yt);c.rotate(ph*soft(seg(w,0,.8)));c.translate(-X,-ya);
     if(u>0)disco(c,X,P,ZZ,u,()=>{const r=q[2]*.7072;gold(c,[X,F-H/2,q[2],PI/4],IMG.a,[X-r,F-H/2-r,2*r,2*r])},0,Math.max(big,Z));c.restore()}
@@ -294,13 +294,13 @@ const NIGHT=(c,t)=>{base(c,K);const{X,z,big,P}=NT,cap=1760/heavyM(c,'KICKOFF',10
 // ---------- 7 + 8. Kickoff opener, flat: the KICKOFF square of the shapes slide, very large. one square comes down on the thread and opens into sixteen see-through ones, then the crossings flash like mirrors ----------
 const FS={z:1.24,c:['#FEEDB6','#FCDF90']};
 // how the squares move, m: 1 = they turn over one after the other, row by row, like the mirrors of a disco ball. 2 = two deeper squares roll along the inside of the edge. 3 = all sixteen slide together and apart again
-// what the flat square hangs on, y = its top corner: one flat line in the yellow of the small squares, never the metal thread of the disco cube
-const flatThread=(c,X,y0,y)=>{c.fillStyle='#F2B21C';c.fillRect(X-5,y0,10,y+5-y0)};
+// what the flat square hangs on, y = its top corner: one flat line in the middle tone of the plaid, its bands, never the metal thread of the disco cube
+const flatThread=(c,X,y0,y)=>{c.fillStyle='#EFC766';c.fillRect(X-5,y0,10,y+5-y0)};
 const dropSq=(c,t,X,Y0,D,sp,m)=>{const N=4,e=D/N,mw=Math.max(0,t-2.9),p=(glide(seg(t,.95,2.6))*.45+soft(seg(t,.95,2.6))*.55)*(m===3?1-.24*(.5-.5*Math.cos(mw*1.15)):1),z=FS.z,Y=lerp(-420-EY,Y0,glide(seg(t,.05,1.05))),PY=-EY-1500,
   // th = the turn around the thread, f = distance of the eye. pr: a point of the square, seen from the front
   w0=Math.max(0,t-1.6),on=soft(Math.min(1,w0/2.2)),th=on*.34*Math.sin(w0*.75),ti=on*.07*Math.sin(w0*.52+1),f=2100,cs=Math.cos(th),sn=Math.sin(th),pr=(x,y,d)=>{const q=d*cs-x*sn,k=f/(f+q+y*ti);return[X+(x*cs+d*sn)*k,Y+y*k]},
   quad=(a,b,s,r,d,fl=1)=>{const x=(a-b)*e*p*.7071,y=(a+b)*e*p*.7071,h=s*.7071;c.beginPath();for(let i=0;i<4;i++){const v=pr(x+h*Math.cos(r+i*PI/2)*fl,y+h*Math.sin(r+i*PI/2),d);i?c.lineTo(...v):c.moveTo(...v)}c.closePath();c.fill()};
-  c.save();c.translate(X,PY);c.rotate((Math.sin(t*1.9)*.010*Math.exp(-t*.5)+Math.sin(t*.8)*.0035)*seg(t,.6,1.2));c.translate(-X,-PY);flatThread(c,X,PY,pr(0,-3*e*p*.7071-z*e*.7071,0)[1]);c.save();c.globalCompositeOperation='multiply';
+  c.save();c.translate(X,PY);c.rotate((Math.sin(t*1.9)*.010*Math.exp(-t*.5)+Math.sin(t*.8)*.0035)*seg(t,.6,1.2));c.translate(-X,-PY);{const y=k=>pr(0,-k*e*p*.7071-z*e*.7071,0)[1],q=Math.pow(1-cl(p*1.6),2);flatThread(c,X,PY,y(3));if(q>0){c.save();c.globalAlpha=q;flatThread(c,X,y(3),y(1));c.restore()}};c.save();c.globalCompositeOperation='multiply';
   // the copies lie exactly on the first square and take on colour as they leave it
   for(let i=0;i<N;i++)for(let j=0;j<N;j++){const v=(i===1?1:cl(p*1.6))*(j===1?1:cl(p*1.6));if(v<=0)continue;c.fillStyle=mix('#FFFFFF',mix(FS.c[0],FS.c[1],(i+j)/6),v);quad(i-1.5,j-1.5,z*e,0,0,m===1?Math.cos(PI*soft(((mw+4.4-(i+j)*.2)%4.4)/1.3)*(mw>(i+j)*.2?1:0)):1)}
   if(m===2&&mw>0)for(let n=0;n<2;n++){const T=.72,q=mw/T,st=Math.floor(q),f=soft(Math.min(1,(q-st)/.86))*PI/2,sd=z,k=st%3,o=2.12,C=Math.cos(f),Q=Math.sin(f);
