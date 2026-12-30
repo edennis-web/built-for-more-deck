@@ -274,9 +274,12 @@ const ROLLS=(c,t)=>{const{F,H,X,big}=R5,g=.12,k1=heavyM(c,'KICK',100)[1]/100,cap
   // once the words and squares stand still they are painted one last time and kept
   if(u<=0)back(c);else{const{width:w,height:h}=c.canvas;if(!ST5||ST5.width!==w||ST5.height!==h){ST5=document.createElement('canvas');ST5.width=w;ST5.height=h;const o=ST5.getContext('2d');o.setTransform(c.getTransform());back(o)}c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(ST5,0,0);c.restore()}
   if(u<0)warm3(Math.max(big,Z)*c.getTransform().a);
-  if(t>1.9)swing(c,X,u,y0=>{const v=soft(seg(u,.9,2.7)),ZZ=lerp(Z,big,v),P=lerp(F-H-TB.top*Z,F-.885*big,v);cord(c,X,y0,lerp(-EY-20,P+TB.top*ZZ+3,glide(seg(t,1.9,at_))));
-    if(u>0)disco(c,X,P,ZZ,u,()=>{const r=q[2]*.7072;gold(c,[X,F-H/2,q[2],PI/4],IMG.a,[X-r,F-H/2-r,2*r,2*r])},0,Math.max(big,Z))});
-  const w=430,o=w/strW(c);straight(c,80+wk-w,92,o,K,K,seg(t,1.8,3.3));late(c,t,K)};
+  // the thread hangs a little further to the right. it reaches the square at a slant, lifts it and lets it swing over like a pendulum until it hangs straight. dx: how far, more on a wide screen, and never over the edge
+  if(t>1.9){const dx=20+Math.min(64,Math.max(0,EX)*.4),w=Math.max(0,u),v=soft(seg(w,.9,2.7)),ZZ=lerp(Z,big,v),P=lerp(F-H-TB.top*Z,F-.885*big,v),y0=-EY-900,ya=P+TB.top*ZZ,off=-dx*Math.exp(-1.3*w)*(Math.cos(1.9*w)+1.3/1.9*Math.sin(1.9*w)),up=-30*Math.pow(Math.sin(PI*seg(w,.1,2.7)),2),yt=ya+up,ph=Math.atan2(-off,yt-y0);
+    c.save();c.translate(X+dx,y0);c.rotate(ph);cord(c,0,0,lerp(-EY-20-y0,Math.hypot(off,yt-y0)+3,glide(seg(t,1.9,at_))));c.restore();
+    c.save();c.translate(X+dx+off,yt);c.rotate(ph*soft(seg(w,0,.8)));c.translate(-X,-ya);
+    if(u>0)disco(c,X,P,ZZ,u,()=>{const r=q[2]*.7072;gold(c,[X,F-H/2,q[2],PI/4],IMG.a,[X-r,F-H/2-r,2*r,2*r])},0,Math.max(big,Z));c.restore()}
+  const w=430,o=w/strW(c),aw=124,la=soft(seg(t,2.4,3.2));straight(c,80,80,o,K,K,seg(t,1.8,3.3));if(la>0){c.save();c.globalAlpha=la;airis(c,1840-aw,80,aw,K);c.restore()}};
 // ---------- 6. Kickoff at night: the square rolls along the top of the word, stops on its corner, the thread catches it there and it becomes the disco cube. a little gold dust catches its light ----------
 const NT={X:1420,z:236,F:1000,big:830,P:22};
 // a little gold dust that catches the light, few and small, most of it near the cube
