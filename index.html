@@ -61,7 +61,8 @@ const clip=(c,fn)=>{c.save();c.clip();fn();c.restore()};
 // ---------- the mark ----------
 // three stops: 0, 22.5 and 45 degrees. each square is 1.16 of the one before, all stand on one floor,
 // and the left corner of each one sits exactly over the centre of the one before
-const GR=1.16,ST=22.5*DEG,half=(s,a)=>s/2*(Math.abs(Math.cos(a))+Math.abs(Math.sin(a)));
+// GR is changed only while the three-line logo is drawn (in3)
+let GR=1.16;const ST=22.5*DEG,half=(s,a)=>s/2*(Math.abs(Math.cos(a))+Math.abs(Math.sin(a)));
 const pose=u=>{const s=Math.pow(GR,u),a=u*ST,h=half(s,a),X=[.5];for(let k=1;k<=3;k++)X[k]=X[k-1]+half(Math.pow(GR,k),k*ST);const k=Math.max(0,Math.min(2,Math.floor(u))),f=u-k;return[lerp(X[k],X[k+1],f),-h,s,a]};
 const MW=(()=>{const p=pose(2);return p[0]-p[1]})(),MH=-2*pose(2)[1];
 // n quarter turns before the first stop
@@ -180,11 +181,13 @@ const straight=(c,x,y,cap,f,cube,p)=>{if(p<=0)return;const X=x+(lineW(c)+SG+.5)*
 // ---------- the main logo: BUILT FOR MORE and the three rolling squares ----------
 // the rule: the smallest square is measured by the words beside it. three lines = as high as two of them, FOR and MORE. one line = as high as one letter. all stand on the floor of the words
 // k = side of the smallest square. L3 = gap to the three lines, in k. m3w = width of the whole, in k
-const L3=.2,T3=c=>1/((2+LEAD)*capOf(c,1)),m3w=c=>MW+L3+MOREW(c)*capOf(c,T3(c)),m1w=c=>MW+SG+lineW(c);
+const L3=.2,T3=c=>1/((2+LEAD)*capOf(c,1)),
+  // in the three-line logo the squares grow less, so that the top corner of the largest one ends exactly at the top of BUILT. GR3 = growth, MW3 = width of the three squares, in k
+  GR3=c=>Math.sqrt(T3(c)/Math.SQRT2),in3=(c,fn)=>{const g=GR;GR=GR3(c);try{return fn()}finally{GR=g}},MW3=c=>in3(c,()=>{const p=pose(2);return p[0]-p[1]}),m3w=c=>MW3(c)+L3+MOREW(c)*capOf(c,T3(c)),m1w=c=>MW+SG+lineW(c);
 const glass=(c,qs,cols)=>{qs.forEach((q,i)=>{path(c,q);c.fillStyle=cols[i];c.fill()});for(let a=0;a<qs.length;a++)for(let b=a+1;b<qs.length;b++){path(c,qs[a]);clip(c,()=>{path(c,qs[b]);c.fillStyle=see(cols[a],cols[b]);c.fill()})}};
 const words3=(c,x,y,H,f,t=[1,1,1])=>{const cap=capOf(c,H);['BUILT','FOR','MORE'].forEach((s,i)=>rise(c,s,x,y+rowY(c,cap,i),rowC(c,cap,i),f,t[i]))};
 // x = left edge, F = floor
-const main3=(c,x,F,k,col,f,p=1,t=[1,1,1],bar,tr)=>{const tx=x+(MW+L3)*k,H=k*T3(c);if(bar)bar(tx,F-H,capOf(c,H));mark(c,x,F,k*MH,col,p,0,tr);words3(c,tx,F-H,H,f,t)};
+const main3=(c,x,F,k,col,f,p=1,t=[1,1,1],bar,tr)=>{const tx=x+(MW3(c)+L3)*k,H=k*T3(c);if(bar)bar(tx,F-H,capOf(c,H));in3(c,()=>mark(c,x,F,k*MH,col,p,0,tr));words3(c,tx,F-H,H,f,t)};
 // the three squares roll forward together, get smaller and end as one flat square. e: 0 = the logo, 1 = one square with its centre at X1
 const gather=(c,x,F,k,col,e,X1)=>glass(c,[0,1,2].map(i=>{const p=pose(i),s=lerp(p[2]*k,k,e),a=lerp(p[3],PI/2,e);return[lerp(x+p[0]*k,X1,e),F-half(s,a),s,a]}),col.map(v=>mix(v,col[2],e*1.15)));
 // the square inside: side z, the three lines exactly in the middle, the same margin left and right
@@ -192,8 +195,8 @@ const BM=.13,boxH=(c,z)=>z*(1-2*BM)/MOREW(c)/capOf(c,1);
 // while the words change size they are one picture, painted once at a large size: drawing thirty letters anew for every frame is too slow
 const WP={},wordsP=(c,x,y,H,f)=>{const R=640,P=16;let o=WP[f];if(!o){o=WP[f]=document.createElement('canvas');o.width=Math.ceil(MOREW(c)*capOf(c,R))+2*P;o.height=R+2*P;words3(o.getContext('2d'),P,P,R,f)}const z=H/R;c.imageSmoothingQuality='high';c.drawImage(o,x-P*z,y-P*z,o.width*z,o.height*z)};
 // three lines -> everything inside one square. m: 0 = three squares beside the words, 1 = the words inside the square. the square rolls onto the words and grows, the letters turn over exactly where it covers them
-const morph3=(c,cx,cy,k0,G,col,f,on,m,p,t)=>{const g=soft(seg(m,.4,.95)),k=k0*lerp(1,G,g),H=k*T3(c),tw=MOREW(c)*capOf(c,H),W=m3w(c)*k0,s=soft(seg(m,.08,.85)),tx=lerp(cx-W/2+(MW+L3)*k0,cx-tw/2,s),F=lerp(cy+k0*MH/2,cy+H/2,s),x=tx-(MW+L3)*k,wr=m<1?wordsP:words3;
-  if(m<=0)return main3(c,x,F,k,col,f,p,t);wr(c,tx,F-H,H,f);const e=soft(seg(m,0,.4)),X1=tx-(L3+.5)*k;if(e<1&&m<.4)return gather(c,x,F,k,col,e,X1);
+const morph3=(c,cx,cy,k0,G,col,f,on,m,p,t)=>{const g=soft(seg(m,.4,.95)),k=k0*lerp(1,G,g),H=k*T3(c),tw=MOREW(c)*capOf(c,H),W=m3w(c)*k0,s=soft(seg(m,.08,.85)),tx=lerp(cx-W/2+(MW3(c)+L3)*k0,cx-tw/2,s),F=lerp(cy+k0*T3(c)/2,cy+H/2,s),x=tx-(MW3(c)+L3)*k,wr=m<1?wordsP:words3;
+  if(m<=0)return main3(c,x,F,k,col,f,p,t);wr(c,tx,F-H,H,f);const e=soft(seg(m,0,.4)),X1=tx-(L3+.5)*k;if(e<1&&m<.4)return in3(c,()=>gather(c,x,F,k,col,e,X1));
   // it rolls over its front corner and gets larger on the way, until the margin is the same on both sides
   const r=soft(seg(m,.4,.85)),a=r*PI/2,z=lerp(k,tw/(1-2*BM),r),q=[lerp(X1,tx+tw/2,r),lerp(F,F-H/2+z/2,r)-half(z,a),z,a];
   path(c,q);c.fillStyle=col[2];c.fill();path(c,q);clip(c,()=>wr(c,tx,F-H,H,on))};
@@ -210,7 +213,7 @@ const morph1=(c,cx,cy,W,col,f,m,p,t)=>{const s=soft(seg(m,.05,.95)),ka=W/m1w(c),
 const BWM=f=>f===K?['#6F6F6E','#BDBDBB',K]:['#5E5E5E','#A3A3A2',W_];
 // from = first change, go / back = how long a change takes, rest = how long each version stands still
 const cyc=(t,from,go,rest)=>{const u=t-from;if(u<=0)return 0;const P=2*(go+rest),w=u%P;return w<go?w/go:w<go+rest?1:w<2*go+rest?1-(w-go-rest)/go:0};
-const LOGO=(c,t)=>{cell(c,0,0,1920,540,K,(w,h)=>morph3(c,w/2,h/2,150,1.2,BWM(W_),W_,K,cyc(t,4,2.7,2.6),pp(t,0,2),tt(t,1.1)));
+const LOGO=(c,t)=>{cell(c,0,0,1920,540,K,(w,h)=>morph3(c,w/2,h/2,172,1.05,BWM(W_),W_,K,cyc(t,4,2.7,2.6),pp(t,0,2),tt(t,1.1)));
   cell(c,0,540,1920,540,LT,(w,h)=>morph1(c,w/2,h/2,1120,BWM(K),K,cyc(t,4.5,3.1,2.2),pp(t,.25,2),tt(t,1.3)))};
 // ---------- 2. compositions ----------
 // x, y, w, h in the 1920 x 1080 grid. the boxes share out the whole screen, whatever its shape, and every edge falls on a whole pixel
@@ -219,8 +222,8 @@ const line=(c,x,y,cap,f,t,fs=[])=>{const g=.34*cap;['BUILT','FOR','MORE'].forEac
 const pp=(t,d=0,l=1.7)=>{const v=seg(t,d,d+l);return glide(v)*.4+soft(v)*.6},tt=(t,d)=>[0,1,2].map(i=>seg(t,d+i*.09,d+.9+i*.09));
 // ---------- 2. emphasis. above: a fourth square leaves the last one, lands on the word and opens behind it. below: the same inside the one square ----------
 const EM=(c,t)=>{const two=(X0,bg,ink,pal,i,bar,on,d)=>{const s=['BUILT','FOR','MORE'][i];
-    cell(c,X0,0,960,540,bg,(w,h)=>{const H=140,x=(w-m3w(c)*H)/2,F=(h+H*MH)/2,k=soft(seg(t,d+1.7,d+2.5)),q=glide(seg(t,d+2.4,d+3.2));let word=null;
-      main3(c,x,F,H,pal,ink,pp(t,d),tt(t,d+1),(tx,ty,cap)=>{if(k<=0)return;const pd=LEAD*cap*.5,cr=rowC(c,cap,i),bh=cr+2*pd,bw=wd(c,s)*cr+2*pd,by=ty+rowY(c,cap,i)-pd,o=put(pose(2),x,F,H),sq=[lerp(o[0],tx-pd+bh/2,k),lerp(o[1],by+bh/2,k)-Math.sin(PI*k)*30,lerp(o[2],bh,k),lerp(o[3],PI/2,k)],re=[tx-pd,by,lerp(bh,bw,q),bh];
+    cell(c,X0,0,960,540,bg,(w,h)=>{const H=156,x=(w-m3w(c)*H)/2,F=(h+H*T3(c))/2,k=soft(seg(t,d+1.7,d+2.5)),q=glide(seg(t,d+2.4,d+3.2));let word=null;
+      main3(c,x,F,H,pal,ink,pp(t,d),tt(t,d+1),(tx,ty,cap)=>{if(k<=0)return;const pd=LEAD*cap*.5,cr=rowC(c,cap,i),bh=cr+2*pd,bw=wd(c,s)*cr+2*pd,by=ty+rowY(c,cap,i)-pd,o=put(in3(c,()=>pose(2)),x,F,H),sq=[lerp(o[0],tx-pd+bh/2,k),lerp(o[1],by+bh/2,k)-Math.sin(PI*k)*30,lerp(o[2],bh,k),lerp(o[3],PI/2,k)],re=[tx-pd,by,lerp(bh,bw,q),bh];
         if(q<=0){path(c,sq);c.fillStyle=mix(pal[2],bar,seg(k,.1,.6))}else{c.beginPath();c.rect(...re);c.fillStyle=bar}c.fill();word=[tx,ty+rowY(c,cap,i),cr,q<=0?sq:null,re]});
       // the letters turn over exactly where the square covers them
       if(word){const[X,Y,cr,sq,re]=word;c.save();if(sq)path(c,sq);else{c.beginPath();c.rect(...re)}c.clip();rise(c,s,X,Y,cr,on,1);c.restore()}});
@@ -245,9 +248,9 @@ const main1=(c,x,F,k,col,f,p=1,t=[1,1,1])=>{mark(c,x,F,k*MH,col,p);line(c,x+(MW+
 // quiet, on black: only the logo has colour. both slides share one grid, so the second goes on exactly where the first one stops
 const EVW=520,EVN=34,evAt=i=>[340+i%3*620,270+(i/3|0)*480],evCol=e=>{const g=EC[e][0];return[mix(g,K,.45),mix(g,W_,.5),g]};
 // 3. the main logo with its three squares in the colour of each event
-const EV3=(c,t)=>{base(c,K);const k=EVW/m3w(c);EN.forEach((e,i)=>{const[x,y]=evAt(i),d=i*.12,F=y+k*MH/2;if(t<=d)return;c.save();c.globalAlpha=soft(seg(t,d,d+.45));main3(c,x-EVW/2,F,k,evCol(e),W_,pp(t,d,1.9),tt(t,d+1),0,1);c.restore();riseH(c,e,x-EVW/2,F+28,EVN,EC[e][0],seg(t,d+1.3,d+2.2))})};
+const EV3=(c,t)=>{base(c,K);const k=EVW/m3w(c);EN.forEach((e,i)=>{const[x,y]=evAt(i),d=i*.12,F=y+k*T3(c)/2;if(t<=d)return;c.save();c.globalAlpha=soft(seg(t,d,d+.45));main3(c,x-EVW/2,F,k,evCol(e),W_,pp(t,d,1.9),tt(t,d+1),0,1);c.restore();riseH(c,e,x-EVW/2,F+28,EVN,EC[e][0],seg(t,d+1.3,d+2.2))})};
 // 4. every logo turns into its one square, with the words inside. the name goes along
-const EV1=(c,t)=>{base(c,K);const k=EVW/m3w(c),G=1.4,z=k*T3(c)*G*capOf(c,1)*MOREW(c)/(1-2*BM);EN.forEach((e,i)=>{const[x,y]=evAt(i),d=.4+i*.12,m=seg(t,d,d+2.3),q=soft(seg(m,.3,.9));morph3(c,x,y,k,G,evCol(e),W_,EC[e][2],m,1,[1,1,1]);riseH(c,e,lerp(x-EVW/2,x-z/2,q),lerp(y+k*MH/2,y+z/2,q)+28,EVN,EC[e][0],1)})};
+const EV1=(c,t)=>{base(c,K);const k=EVW/m3w(c),z=324,G=z*(1-2*BM)/(k*T3(c)*capOf(c,1)*MOREW(c));EN.forEach((e,i)=>{const[x,y]=evAt(i),d=.4+i*.12,m=seg(t,d,d+2.3),q=soft(seg(m,.3,.9));morph3(c,x,y,k,G,evCol(e),W_,EC[e][2],m,1,[1,1,1]);riseH(c,e,lerp(x-EVW/2,x-z/2,q),lerp(y+k*T3(c)/2,y+z/2,q)+28,EVN,EC[e][0],1)})};
 // one logo, live: every event washes over the last one. goes round until the slide is left
 const LIVE=(c,t)=>{const P=2.1,n=Math.floor(t/P),q=t-n*P,W=980,x=(1920-W)/2;const one=(i,s,first)=>{const e=EN[i%6];base(c,TH[e][0]);ground(c,e,-EX-2,-EY-2,1924+2*EX,1084+2*EY);evLogo(c,e,x,(1080-evH(c,W))/2,W,pp(s,.1,1.35),first?tt(s,.5):[1,1,1],seg(s,.55,1.25))};
   const k=n?soft(seg(q,0,.75)):1;if(k<1)one(n-1,P,0);c.save();c.beginPath();c.rect(-EX-2,-EY-2,(1924+2*EX)*k,1084+2*EY);c.clip();one(n,q,!n);c.restore()};
