@@ -340,11 +340,11 @@ const sign=(c,t,x=1690)=>{const a=seg(t,2.2,3);if(a>0){c.save();c.globalAlpha=so
 // ---------- 5. Kickoff: the three squares of the logo roll in behind the word. the last one stops on its corner, the thread catches it and it becomes the disco cube that goes on turning ----------
 // go = the square comes in and writes the line, end = it stands at its end, out = it leaves the logo, land = it stands on the floor, at = the thread catches it. W = width of KICKOFF
 const R5={F:1000,H:750,X:1512,big:1010,W:1050,go:.9,end:2.3,out:2.5,land:3.3,at:4.6};let ST5=null;
-const ROLLS=(c,t)=>{const{F,H,X,big,W}=R5,cap=W/hw('KICKOFF'),k=H/MH,x=X-pose(2)[0]*k,at_=R5.at,u=t-at_,q=put(pose(2),x,F,k),Z=q[2]/TB.side,lw=430,o=lw/strW(c),tr=Math.max(1.55,(x+EX)/k+.9);
-  // the one square of the logo falls out of the line, gets larger and more and more gold, lands on the floor as the first of the three and rolls on. nothing stays at the end of the line
+const ROLLS=(c,t)=>{const{F,H,X,big,W}=R5,cap=W/hw('KICKOFF'),k=H/MH,x=X-pose(2)[0]*k,at_=R5.at,u=t-at_,q=put(pose(2),x,F,k),Z=q[2]/TB.side,lw=540,o=lw/strW(c),fl=F-cap-36,tr=Math.max(1.55,(x+EX)/k+.9);
+  // the one square of the logo jumps out of the line, gets larger and more and more gold, lands on the floor as the first of the three and rolls on. nothing stays at the end of the line
   const back=c=>{OX=0;base(c,LT);const r=seg(t,R5.land,at_-.05),v=2*(.9*(r-2*r*r+r*r*r)+r*r*(3-2*r));if(t>=R5.land)gmark(c,x,F,H,(tr+v)/(tr+2),0,u>0);
-    if(t>=R5.out){line(c,80,80,o,K,[1,1,1]);if(t<R5.land){const f=seg(t,R5.out,R5.land),s=lerp(o,k,Math.pow(f,1.7)),a=3*PI/2*(f*.4+f*f*.6),y=lerp(80+o/2,F-k/2,f*f*.85+f*.15),Q=[lerp(80+lw-o/2,x+k/2,f),Math.min(y,F-half(s,a)),s,a],h=s*.7072+1,w=1-soft(seg(f,.1,.6));gold(c,Q,IMG.a,[Q[0]-h,Q[1]-h,2*h,2*h]);path(c,Q);c.fillStyle=`rgba(255,247,224,${.5*(1-w)})`;c.fill();if(w>0){c.globalAlpha=w;path(c,Q);c.fillStyle=K;c.fill();c.globalAlpha=1}}}
-    else straight(c,80,80,o,K,K,seg(t,R5.go,R5.end));
+    if(t>=R5.out){line(c,80,fl-o,o,K,[1,1,1]);if(t<R5.land){const f=seg(t,R5.out,R5.land),s=lerp(o,k,Math.pow(f,1.7)),a=PI*soft(f*.5+f*f*.5),y=lerp(fl,F,f*f)-half(s,a)-Math.sin(PI*f)*46,Q=[lerp(80+lw-o/2,x+k/2,f),y,s,a],h=s*.7072+1,w=1-soft(seg(f,.1,.6));gold(c,Q,IMG.a,[Q[0]-h,Q[1]-h,2*h,2*h]);path(c,Q);c.fillStyle=`rgba(255,247,224,${.5*(1-w)})`;c.fill();if(w>0){c.globalAlpha=w;path(c,Q);c.fillStyle=K;c.fill();c.globalAlpha=1}}}
+    else straight(c,80,fl-o,o,K,K,seg(t,R5.go,R5.end));
     riseH(c,'KICKOFF',80,F-cap,cap,K,seg(t,.3,1.4))};
   // once the words and squares stand still they are painted one last time and kept
   if(u<=0)back(c);else{const{width:w,height:h}=c.canvas;if(!ST5||ST5.width!==w||ST5.height!==h){ST5=document.createElement('canvas');ST5.width=w;ST5.height=h;const o=ST5.getContext('2d');o.setTransform(c.getTransform());back(o)}c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(ST5,0,0);c.restore()}
