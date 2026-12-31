@@ -45,7 +45,8 @@ function setC(c,W,g,mode){const B=ink(c,'BUILT').w,F=ink(c,'FOR').w,M=ink(c,'MOR
 // BUILT FOR MORE - the rolling square. one square rolls along a floor, grows and turns, and every stop leaves a see-through print
 // ---------- small tools ----------
 const DEG=PI/180,M=80,CY='#74C9F6',DB='#217BDF',LT='#F3F3F1';
-const T=(c,s,x,y,cap,f)=>txt(c,s,x-ink(c,s).l*cap,y+cap,cap,f),wd=(c,s)=>ink(c,s).w;      // x,y = left ink edge and cap top
+// Geist ExtraBold, every letter placed by hand (see SPACING). x,y = left ink edge and cap top
+const T=(c,s,x,y,cap,f)=>evenT(c,'X',s,x,y,cap,f),wd=(c,s)=>even('X',s)[1];
 const mix=(a,b,t)=>{a=hex(a);b=hex(b);return'#'+a.map((v,i)=>Math.round(lerp(v,b[i],cl(t))).toString(16).padStart(2,'0')).join('')};
 const MT=.17,mfont=(c,cap)=>{c.font=`500 ${cap/.71}px 'Geist Mono'`;c.letterSpacing=cap*MT+'px';c.textAlign='left';c.textBaseline='alphabetic'};
 const _m={},inkM=(c,s)=>{if(_m[s])return _m[s];mfont(c,100);const m=c.measureText(s);return _m[s]={l:-m.actualBoundingBoxLeft/100,w:(m.actualBoundingBoxLeft+m.width)/100-MT-.06}};
@@ -82,16 +83,32 @@ const MOREW=c=>wd(c,'MORE');
 // a large word in the second typeface. the file holds one weight, so b (part of the cap height) makes the strokes heavier. x,y = left ink edge and cap top
 const heavyF=(c,cap)=>{c.font=`500 ${cap/.71}px 'Geist Mono'`;c.letterSpacing=-.02*cap/.71+'px';c.textAlign='left';c.textBaseline='alphabetic'},heavyM=(c,s,cap,b=.07)=>{const q=cap*(1-b);heavyF(c,q);const m=c.measureText(s);return[-m.actualBoundingBoxLeft-cap*b/2,m.actualBoundingBoxRight+m.actualBoundingBoxLeft+cap*b,q]};
 const heavy=(c,s,x,y,cap,f,b=.07)=>{const m=heavyM(c,s,cap,b);c.fillStyle=c.strokeStyle=f;c.lineWidth=cap*b;c.lineJoin='miter';c.miterLimit=3;c.fillText(s,x-m[0],y+cap*(1-b/2));c.strokeText(s,x-m[0],y+cap*(1-b/2));return m[1]};
-// the same heavy word, every letter placed by hand: the closest distance between any two neighbours is exactly g (in letter heights). the monospaced font by itself leaves large and small gaps.
-// evenK: once per word, [where each letter starts, total width], in letter heights. each letter is drawn alone and its outer edge is read line by line
-const EVK={},evenK=(s,g=.054)=>{const key=s+g;if(EVK[key])return EVK[key];const Q=500,pad=60,H=Q+2*pad,o=document.createElement('canvas');o.width=Q*1.2+2*pad;o.height=H;const c=o.getContext('2d',{willReadFrequently:true}),ED={};
-  const edge=l=>{if(ED[l])return ED[l];c.clearRect(0,0,o.width,H);heavy(c,l,pad,pad,Q,'#000');const d=c.getImageData(0,0,o.width,H).data,W=o.width,L=[],R=[];for(let y=0;y<H;y++){let a=1e9,b=-1e9;for(let x=0;x<W;x++){const v=d[(y*W+x)*4+3]/255;if(v>.02){a=x+1-v;break}}for(let x=W-1;x>=0;x--){const v=d[(y*W+x)*4+3]/255;if(v>.02){b=x+v;break}}L.push(a-pad);R.push(b-pad)}return ED[l]=[L,R,heavyM(c,l,Q)[1]]};
-  const G=g*Q,X=[0];for(let i=1;i<s.length;i++){const R=edge(s[i-1])[1],L=edge(s[i])[0];let m=-1e9;for(let a=0;a<H;a++)if(R[a]>-1e8)for(let b=Math.max(0,Math.ceil(a-G));b<=Math.min(H-1,a+G);b++)if(L[b]<1e8)m=Math.max(m,R[a]-L[b]+Math.sqrt(Math.max(0,G*G-(a-b)*(a-b))));X.push(X[i-1]+m)}
-  return EVK[key]=[X.map(v=>v/Q),(X[X.length-1]+edge(s[s.length-1])[2])/Q]};
-const riseE=(c,s,x,y,cap,f,p)=>{if(p<=0)return;const[P,w]=evenK(s);c.save();c.beginPath();c.rect(x-cap*.1,y-cap*.04,(w+.2)*cap,cap*1.08);c.clip();[...s].forEach((l,i)=>heavy(c,l,x+P[i]*cap,y+(1-glide(p))*cap*1.1,cap,f));c.restore()};
-const riseH=(c,s,x,y,cap,f,p)=>{if(p<=0)return;c.save();c.beginPath();c.rect(x-cap*.1,y-cap*.04,heavyM(c,s,cap)[1]+cap*.2,cap*1.08);c.clip();heavy(c,s,x,y+(1-glide(p))*cap*1.1,cap,f);c.restore()};
+// ---------- SPACING ----------
+// no word is set by the font itself: the closest distance between any two neighbours in a word is the same, g (in letter heights). the font alone leaves large and small gaps, most of all the monospaced one.
+// DP: an open side (under the arm of T, over the foot of L, beside a K or an O) counts only this deep, so that no letter crawls into another one. two slanted letters side by side (VA, AT) may go deeper, DS
+// each kind of type: g, and how one letter is drawn with its left ink edge at x and its top at y
+const DP=.17,DS=.23,SLANT='AVWYT',STY={
+  X:{g:.112,d:(c,l,x,y,cap,f)=>{if(l==='i'){const w=cap*IW,h=cap/2;c.fillStyle=f;c.beginPath();c.rect(x+w*IO,y,w,h+.01);c.rect(x,y+h-.01,w,h+.01);c.fill()}else txt(c,l,x-ink(c,l).l*cap,y+cap,cap,f)}},
+  H:{g:.054,d:(c,l,x,y,cap,f)=>heavy(c,l,x,y,cap,f)},
+  P:{g:.075,d:(c,l,x,y,cap,f)=>heavy(c,l,x,y,cap,f,.05)},
+  M:{g:.35,d:(c,l,x,y,cap,f)=>mono(c,l,x,y,cap,f)},
+  B:{g:.31,d:(c,l,x,y,cap,f)=>mono(c,l,x,y,cap,f)},
+  N:{g:.125,d:(c,l,x,y,cap,f)=>{c.font=`700 ${cap/.71}px Geist`;c.letterSpacing='0px';c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=f;c.fillText(l,x+c.measureText(l).actualBoundingBoxLeft,y+cap)}}};
+// BUILT is written with the Airis i. a space keeps the width it has in the font
+const lets=(k,s)=>k==='X'&&s==='BUILT'?[...'BUiLT']:[...s];
+// the two outer edges of one letter, read line by line from a large drawing of it
+const EDG={},EQ=400,edge=(k,l)=>{const key=k+l;if(EDG[key])return EDG[key];const pad=48,H=EQ+2*pad,W=EQ*1.3+2*pad,o=document.createElement('canvas');o.width=W;o.height=H;const c=o.getContext('2d',{willReadFrequently:true});STY[k].d(c,l,pad,pad,EQ,'#000');const d=c.getImageData(0,0,W,H).data,L=[],R=[];
+  for(let y=0;y<H;y++){let a=1e9,b=-1e9;for(let x=0;x<W;x++){const v=d[(y*W+x)*4+3]/255;if(v>.02){a=x+1-v-pad;break}}if(a<1e8)for(let x=W-1;x>=0;x--){const v=d[(y*W+x)*4+3]/255;if(v>.02){b=x+v-pad;break}}L.push(a);R.push(b)}
+  const l0=Math.min(...L),r0=Math.max(...R);return EDG[key]={L,R,r0,l0}};
+// even: once per word, [where each letter starts, total width], in letter heights
+const EVK={},even=(k,s)=>{const key=k+s;if(EVK[key])return EVK[key];const A=lets(k,s),g=STY[k].g,G=g*EQ,X=[0],y0=48,y1=48+EQ;let sp=0;
+  for(let i=1;i<A.length;i++){if(A[i]===' '){sp=1;X.push(X[i-1]);continue}const q=edge(k,A[i]);if(sp){const p=edge(k,A[i-2]);X.push(X[i-2]+p.r0+SPACE*EQ-q.l0);sp=0;continue}const p=edge(k,A[i-1]),D=(SLANT.includes(A[i-1])&&SLANT.includes(A[i])?DS:DP)*EQ,Rf=p.R.map(v=>Math.max(v,p.r0-D)),Lf=q.L.map(v=>Math.min(v,q.l0+D));let m=-1e9;for(let a=y0;a<y1;a++)for(let b=Math.max(y0,Math.ceil(a-G));b<=Math.min(y1-1,a+G);b++)m=Math.max(m,Rf[a]-Lf[b]+Math.sqrt(Math.max(0,G*G-(a-b)*(a-b))));X.push(X[i-1]+m)}
+  return EVK[key]=[X.map(v=>v/EQ),(X[X.length-1]+edge(k,A[A.length-1]).r0)/EQ,A]},SPACE=.34;
+const evenT=(c,k,s,x,y,cap,f,dy,from=0)=>{const[P,,A]=even(k,s);A.forEach((l,i)=>l===' '||i<from||STY[k].d(c,l,x+P[i]*cap,y+(dy?dy(i):0),cap,f))};
+const hw=(s,k='H')=>even(k,s)[1];
+const riseH=(c,s,x,y,cap,f,p,from=0)=>{if(p<=0)return;c.save();c.beginPath();c.rect(x-cap*.1,y-cap*.04,(hw(s)+.2)*cap,cap*1.08);c.clip();evenT(c,'H',s,x,y+(1-glide(p))*cap*1.1,cap,f,0,from);c.restore()};
 const rise=(c,s,x,y,cap,f,p)=>{if(p<=0)return;c.save();c.beginPath();c.rect(x-cap*.1,y-cap*.04,wd(c,s)*cap+cap*.2,cap*1.08);c.clip();T(c,s,x,y+(1-glide(p))*cap*1.1,cap,f);c.restore()};
-const riseM=(c,s,x,y,cap,f,p)=>{if(p<=0)return;c.save();c.beginPath();c.rect(x-cap,y-cap*.3,mw(c,s)*cap+cap*2,cap*1.6);c.clip();mono(c,s,x,y+(1-glide(p))*cap*1.7,cap,f);c.restore()};
+const riseM=(c,s,x,y,cap,f,p)=>{if(p<=0)return;c.save();c.beginPath();c.rect(x-cap,y-cap*.3,hw(s,'M')*cap+cap*2,cap*1.6);c.clip();evenT(c,'M',s,x,y+(1-glide(p))*cap*1.7,cap,f);c.restore()};
 // the main lockup: the mark is exactly as high as the three lines
 const LG=.2; // gap mark - words, of the height
 // BUILT is a touch larger than FOR and MORE, so that it is exactly as wide as MORE
@@ -188,7 +205,7 @@ const TH={KICKOFF:['#F1CF87',['#D8A64C','#FFF3D2',K],K,['#FFF4D4','#FFF4D4','#FF
 // the ground of an event. Kickoff is real gold: the light runs over it from corner to corner
 const ground=(c,e,x,y,w,h)=>{c.fillStyle=TH[e][0];c.fillRect(x,y,w,h);if(e==='KICKOFF'){const a=Math.max(.42,Math.min(1,w/h)),b=Math.min(1,a*h/w*1);c.drawImage(IMG.a,0,0,IMG.a.width*a,IMG.a.height*Math.max(.5,b),x,y,w,h)}};
 // the event name: Geist Mono on a bar. the bar is one of our squares that opened, exactly as wide as the logo, with the colour of the ground inside
-const nm=(c,e,x,y,W,h,ink,on,p=1)=>{if(p<=0)return;const o=glide(seg(p,0,.75)),w=lerp(h,W,o),k=glide(seg(p,0,.25)),cp=h*.46;c.save();c.beginPath();c.rect(x,y+h*(1-k),w,h*k);c.clip();c.fillStyle=ink;c.fillRect(x,y,W,h);const q=seg(p,.35,1);if(q>0){mfont(c,cp);c.letterSpacing='0px';const n=e.length,ad=c.measureText('A').width,pd=h*.3,st=ad+cp*.13;c.fillStyle=on;for(let i=0;i<n;i++){const z=glide(seg(q,i/n*.45,i/n*.45+.55));c.fillText(e[i],x+pd+i*st,y+(h+cp)/2+(1-z)*h)}}c.restore()};
+const nm=(c,e,x,y,W,h,ink,on,p=1)=>{if(p<=0)return;const o=glide(seg(p,0,.75)),w=lerp(h,W,o),k=glide(seg(p,0,.25)),cp=h*.46;c.save();c.beginPath();c.rect(x,y+h*(1-k),w,h*k);c.clip();c.fillStyle=ink;c.fillRect(x,y,W,h);const q=seg(p,.35,1);if(q>0){const n=e.length;evenT(c,'B',e,x+h*.3,y+(h-cp)/2,cp,on,i=>(1-glide(seg(q,i/n*.45,i/n*.45+.55)))*h)}c.restore()};
 // the event logo, always the same: the mark ends the first line, BUILT + mark is as wide as FOR MORE, the event is the third line
 const NC=1.12,NG=.46,evCap=(c,W)=>W/(wd(c,'FOR')+.34+wd(c,'MORE')),evMk=(c,W)=>W-(wd(c,'BUILT')+.34)*evCap(c,W);
 const evH=(c,W)=>evMk(c,W)*MH/MW+(1+NC+LEAD+NG)*evCap(c,W);
@@ -228,7 +245,7 @@ const TINT={KICKOFF:['#FDECB4','#F9DB88'],INNOVATION:['#BFE6FB','#74C9F6'],TOGET
 // the light on the disco cube: small squares that turn, grow and shrink like stars. x, y, size, start
 const SPK=[[92,-92,34,0],[152,-136,17,.75],[150,-44,12,1.4],[-104,-104,20,1.1],[-120,82,13,.35]];
 const spark=(c,x,y,t)=>{if(t<=0)return;SPK.forEach(([a,b,r,d])=>{const u=t-d;if(u<0)return;const k=Math.pow(Math.sin(u*PI/2.2),2);if(k<.004)return;c.save();c.translate(x+a,y+b);c.rotate(PI/4+soft((u/2.2)%1)*PI/2);c.fillStyle='#F2A900';c.fillRect(-r*k,-r*k,2*r*k,2*r*k);c.restore()})};
-const GRID=(c,t)=>{base(c,LT);Object.keys(SH).forEach((e,i)=>{const d=i*.16,x=320+i%3*640,y=(i/3|0)*540+236,p=seg(t,d,2+d);if(e==='KICKOFF'){c.fillStyle='#EFC766';c.fillRect(x-2.5,-EY-2,5,(y-172*.982+EY+2)*glide(seg(t,0,.6)))}draw(c,SH[e],x,y,172,ladder(TINT[e]),p);if(e==='KICKOFF'){spark(c,x,y,t-1.9)}riseM(c,e,x-mw(c,e)*15/2,y+226,15,K,seg(t,d+1.2,d+2))})};
+const GRID=(c,t)=>{base(c,LT);Object.keys(SH).forEach((e,i)=>{const d=i*.16,x=320+i%3*640,y=(i/3|0)*540+236,p=seg(t,d,2+d);if(e==='KICKOFF'){c.fillStyle='#EFC766';c.fillRect(x-2.5,-EY-2,5,(y-172*.982+EY+2)*glide(seg(t,0,.6)))}draw(c,SH[e],x,y,172,ladder(TINT[e]),p);if(e==='KICKOFF'){spark(c,x,y,t-1.9)}riseM(c,e,x-hw(e,'M')*15/2,y+226,15,K,seg(t,d+1.2,d+2))})};
 // ---------- 7. the same shapes very large, as posters ----------
 const PO=[['INNOVATION',CY,'#E9F7FF',.0,W_],['TOGETHER','#FF4A23','#FFC2B0',0,W_],['GROWTH',DB,'#8CC4FF',0,W_]];
 const WALL=(c,t)=>PO.forEach(([e,bg,ti,_,ink_],i)=>cell(c,i*640,0,640,1080,bg,(w,h)=>{const d=i*.18,at_=[[w/2,h*.475,415],[w,h*.43,440],[w/2-230,h*.555,470]][i];
@@ -276,7 +293,7 @@ const OFFX=(c,x,cap)=>{const w=s=>wd(c,s),f=w('F'),ff=w('FF')-f;return[x,x+(w('O
 const sign=(c,t,x=1690)=>{const a=seg(t,2.2,3);if(a>0){c.save();c.globalAlpha=soft(a);airis(c,x,80,170,K);c.restore()}};
 // ---------- 5. Kickoff: the three squares of the logo roll in behind the word. the last one stops on its corner, the thread catches it and it becomes the disco cube that goes on turning ----------
 const R5={F:1000,H:750,X:1512,big:1010};let ST5=null;
-const ROLLS=(c,t)=>{const{F,H,X,big}=R5,g=.12,k1=heavyM(c,'KICK',100)[1]/100,cap=1760/(k1+g+2+g),k=H/MH,x=X-pose(2)[0]*k,at_=2.7,u=t-at_,q=put(pose(2),x,F,k),Z=q[2]/TB.side,top=F-(2+g)*cap,wk=k1*cap;
+const ROLLS=(c,t)=>{const{F,H,X,big}=R5,g=.12,k1=hw('KICK'),cap=1760/(k1+g+2+g),k=H/MH,x=X-pose(2)[0]*k,at_=2.7,u=t-at_,q=put(pose(2),x,F,k),Z=q[2]/TB.side,top=F-(2+g)*cap,wk=k1*cap;
   const back=c=>{OX=0;base(c,LT);gmark(c,x,F,H,roll1(seg(t,0,2.55)),0,u>0);riseH(c,'KICK',80,top,cap,K,seg(t,.5,1.7));riseH(c,'OFF',80,F-cap,cap,K,seg(t,.7,1.9))};
   // once the words and squares stand still they are painted one last time and kept
   if(u<=0)back(c);else{const{width:w,height:h}=c.canvas;if(!ST5||ST5.width!==w||ST5.height!==h){ST5=document.createElement('canvas');ST5.width=w;ST5.height=h;const o=ST5.getContext('2d');o.setTransform(c.getTransform());back(o)}c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(ST5,0,0);c.restore()}
@@ -291,13 +308,22 @@ const ROLLS=(c,t)=>{const{F,H,X,big}=R5,g=.12,k1=heavyM(c,'KICK',100)[1]/100,cap
 const NT={X:1420,z:236,F:1000,big:830,P:22};
 // a little gold dust that catches the light, few and small, most of it near the cube
 const dust=(c,u,X)=>{const a=soft(seg(u,1.2,3));if(a<=0)return;c.save();for(let i=0;i<30;i++){const r=rnd(i*5+2),r2=rnd(i*11+4),r3=rnd(i*3+9),x=i<18?X+(r-.5)*1100:r*1900,y=30+r2*600+Math.sin(u*.25+i)*7,k=Math.pow(Math.max(0,Math.sin(u*(.55+r3*.5)+i*2.4)),4),s=(5+r3*r3*11)*(.6+.4*k);if(x>1920+EX)continue;c.globalAlpha=a*(.16+.84*k);path(c,[x,y,s,PI/4+u*.2+i]);c.fillStyle=k>.75?'#FFF0C2':'#E9B650';c.fill()}c.restore()};
-const NIGHT=(c,t)=>{base(c,K);const{X,z,big,P}=NT,cap=1760/evenK('KICKOFF')[1],F=NT.F,y=F-cap,at_=2.6,u=t-at_,Z=z/TB.side,cy=y-z*.7071;
-  dust(c,u,X);riseE(c,'KICKOFF',80,y,cap,W_,seg(t,0,1.1));
-  const o=700/strW(c);straight(c,80,y-46-o,o,W_,W_,seg(t,2,3.6));
-  if(u<0){warm3(big*c.getTransform().a);const q=rollTo(X+z/2,y,z,z/2+(1-roll1(seg(t,.5,at_)))*(X+z*2+EX)),r=q[2]*.7072;gold(c,q,IMG.a,[q[0]-r,q[1]-r,2*r,2*r])}
-  if(t>1.9)swing(c,X,u,top=>{const v=soft(seg(u,.7,2.5)),ZZ=lerp(Z,big,v),p=lerp(cy-z*.7071-TB.top*Z,P,v);cord(c,X,top,lerp(-EY-20,p+TB.top*ZZ+3,glide(seg(t,1.9,at_))));
+// on: the opening where the square of the theme itself goes on. it writes BUILT FOR MORE, leaves its print at the end of the line, rolls on over KICKOFF, larger with every turn and more and more gold, and stops on its corner where the thread catches it
+const NT2={k:4,go:2.5,at:4.3};
+const nightF=on=>(c,t)=>{base(c,K);const{X,big,P}=NT,cap=1760/hw('KICKOFF'),F=NT.F,y=F-cap,at_=on?NT2.at:2.6,u=t-at_,o=700/strW(c),W=X-780;
+  // the growth of one turn, so that the last turn ends exactly under the thread
+  let gr=1.45;if(on)for(let i=0;i<12;i++){let f=-W,d=0;for(let j=1;j<=NT2.k;j++){f+=o*Math.pow(gr,j);d+=o*j*Math.pow(gr,j-1)}gr-=f/d}
+  const z=on?o*Math.pow(gr,NT2.k):NT.z,Z=z/TB.side,cy=y-z*.7071;
+  dust(c,u,X);riseH(c,'KICKOFF',80,y,cap,W_,seg(t,0,1.1));
+  straight(c,80,y-46-o,o,W_,W_,on?seg(t,.75,2.5):seg(t,2,3.6));
+  if(on&&u<0){warm3(big*c.getTransform().a);if(t>NT2.go){const e=seg(t,NT2.go,at_),v=(NT2.k+.5)*(soft(e)*.6+(e*e*(3-2*e))*.4),i=Math.min(NT2.k,Math.floor(v)),f=v-i,A=f*PI/2,s=o*Math.pow(gr,Math.min(NT2.k,v));let px=780;for(let j=1;j<=i;j++)px+=o*Math.pow(gr,j);
+    // it turns over its front corner. the first turn also takes it down from the line of the theme to the top of KICKOFF
+    const py=i?y:y-46*(1-soft(f)),q=[px+(Math.sin(A)-Math.cos(A))*s/2,py-(Math.sin(A)+Math.cos(A))*s/2,s,A],h=s*.7072,w=1-soft(seg(v,0,1.4));gold(c,q,IMG.a,[q[0]-h,q[1]-h,2*h,2*h]);if(w>0){c.save();c.globalAlpha=w;path(c,q);c.fillStyle=W_;c.fill();c.restore()}}}
+  if(!on&&u<0){warm3(big*c.getTransform().a);const q=rollTo(X+z/2,y,z,z/2+(1-roll1(seg(t,.5,at_)))*(X+z*2+EX)),r=q[2]*.7072;gold(c,q,IMG.a,[q[0]-r,q[1]-r,2*r,2*r])}
+  if(t>at_-.7)swing(c,X,u,top=>{const v=soft(seg(u,.7,2.5)),ZZ=lerp(Z,big,v),p=lerp(cy-z*.7071-TB.top*Z,P,v);cord(c,X,top,lerp(-EY-20,p+TB.top*ZZ+3,glide(seg(t,at_-.7,at_))));
     if(u>0)disco(c,X,p,ZZ,u,()=>{const r=z*.7072;gold(c,[X,cy,z,PI/4],IMG.a,[X-r,cy-r,2*r,2*r])},0,big,0)});
-  const a=soft(seg(t,2.6,3.4));if(a>0){c.save();c.globalAlpha=a;airis(c,80,80,170,W_);c.restore()}};
+  const a=soft(seg(t,at_,at_+.8));if(a>0){c.save();c.globalAlpha=a;airis(c,80,80,170,W_);c.restore()}};
+const NIGHT=nightF(0),NIGHT2=nightF(1);
 // ---------- 7 + 8. Kickoff opener, flat: the KICKOFF square of the shapes slide, very large. one square comes down on the thread and opens into sixteen see-through ones, then the crossings flash like mirrors ----------
 const FS={z:1.24,c:['#FEEDB6','#FCDF90']};
 // how the squares move, m: 1 = they turn over one after the other, row by row, like the mirrors of a disco ball. 2 = two deeper squares roll along the inside of the edge. 3 = all sixteen slide together and apart again
@@ -319,7 +345,7 @@ const dropSq=(c,t,X,Y0,D,sp,m)=>{const N=4,e=D/N,mw=Math.max(0,t-2.9),p=(glide(s
   sp.forEach(([x,y,r,d])=>{const u=t-2.6-d;if(u<0)return;const k=Math.pow(Math.sin(u*PI/2.6),2);if(k<.004)return;path(c,[x,y,2*r*k,PI/4+soft((u/2.6)%1)*PI/2]);c.fillStyle='#F2B21C';c.fill()})};
 const late=(c,t,f)=>{const a=soft(seg(t,2.4,3.2));if(a>0){c.save();c.globalAlpha=a;airis(c,80,80,170,f);c.restore()}};
 const flatM=m=>(c,t)=>{base(c,LT);dropSq(c,t,1360,545,660,[[1010,176,28,0],[916,268,13,.7],[1760,206,20,1.3],[1772,846,30,.5],[1064,868,14,1.7]],m);
-  const W=860,cap=W/heavyM(c,'KICKOFF',100)[1]*100,o=W/strW(c),y=1000-cap;riseH(c,'KICKOFF',80,y,cap,K,seg(t,1.2,2.4));straight(c,80,y-34-o,o,K,K,seg(t,1.5,3.1));late(c,t,K)};
+  const W=860,cap=W/hw('KICKOFF'),o=W/strW(c),y=1000-cap;riseH(c,'KICKOFF',80,y,cap,K,seg(t,1.2,2.4));straight(c,80,y-34-o,o,K,K,seg(t,1.5,3.1));late(c,t,K)};
 const FLAT=flatM(3),F1=flatM(1),F3=flatM(3);
 // a page that shows the three motions together
 const TRIO=(c,t)=>{base(c,'#DCDCDA');[F1,FLAT,F3].forEach((f,i)=>{const x=20+i*633,w=614,h=w*9/16,y=350;c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);c.scale(w/1920,w/1920);f(c,t);c.restore();c.save();c.font='500 30px "Geist Mono"';c.fillStyle=K;c.fillText('ABC'[i],x,y-22);c.restore()})};
@@ -332,16 +358,16 @@ const gsq=(c,X,Y,side,A,u,sh,al=1)=>{const N=4,z=1.24,e=side/(N-1+z),b=(z-1)*e,L
   if(sh){c.save();c.beginPath();c.rect(-3000,-3000,9000,9000);const P=[[-L,-L],[L,-L],[L,L],[-L,L]].map(([x,y])=>[X+x*C-y*Q,Y+x*Q+y*C]);P.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.clip('evenodd');c.translate(X-10,Y+22);c.rotate(A);c.drawImage(SHQ,-side*.75,-side*.75,side*1.5,side*1.5);c.restore()}
   gold(c,h,IMG.a,[X-m,Y-m,2*m,2*m],al);c.save();c.translate(X,Y);c.rotate(A);c.fillStyle='rgba(255,248,224,.40)';for(let i=-1;i<2;i++){c.fillRect(-L,i*e-b/2,2*L,b);c.fillRect(i*e-b/2,-L,b,2*L)}c.fillStyle='rgba(255,252,240,.55)';for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)c.fillRect(i*e-b/2,j*e-b/2,b,b);c.restore();
   for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)flash(c,X+(i*C-j*Q)*e,Y+(i*Q+j*C)*e,b*1.4,u,(((i+1)*4+(j+1)*7)%9)*.4,'#FFFBEA')};
-const PCAP=434,pword=(c,t,off='OFF')=>{riseH(c,'KICK',80,80,PCAP,K,seg(t,.5,1.7));riseH(c,off,1840-heavyM(c,off,PCAP)[1],1000-PCAP,PCAP,K,seg(t,.7,1.9))};
+const PCAP=434,pword=(c,t,off='OFF',from=0)=>{riseH(c,'KICK',80,80,PCAP,K,seg(t,.5,1.7),from);riseH(c,off,1840-hw(off)*PCAP,1000-PCAP,PCAP,K,seg(t,.7,1.9))};
 const pfoot=(c,t)=>{const lw=560,lo=lw/strW(c);straight(c,80,1000-lo,lo,K,K,seg(t,1.9,3.4));const a=soft(seg(t,2.4,3.2));if(a>0){c.save();c.globalAlpha=a;airis(c,1670,80,170,K);c.restore()}};
 // A: the square rolls along the line of the word and stops as the O
-const PA=(c,t)=>{base(c,LT);const s=PCAP,x1=1840-heavyM(c,'FF',s)[1]-34-s,n=Math.ceil((x1+EX+s)/s)+1,q=Math.min(n,n*roll1(seg(t,.3,3))),k=Math.min(n-1,Math.floor(q)),f=(q-k)*PI/2,px=x1-(n-k-1)*s,C=Math.cos(f),Q=Math.sin(f);
+const PA=(c,t)=>{base(c,LT);const s=PCAP,x1=1840-hw('FF')*s-34-s,n=Math.ceil((x1+EX+s)/s)+1,q=Math.min(n,n*roll1(seg(t,.3,3))),k=Math.min(n-1,Math.floor(q)),f=(q-k)*PI/2,px=x1-(n-k-1)*s,C=Math.cos(f),Q=Math.sin(f);
   gsq(c,px+(-C+Q)*s/2,1000+(-Q-C)*s/2,s,f,t-3.1);pword(c,t,'FF');const w=t-1.1;if(w>0)pfoot(c,w)};
 // B: the corner of the square sits in the opening of the K
 const PB=(c,t)=>{base(c,LT);const p=roll1(seg(t,.3,2.9)),w=Math.max(0,t-2.9),h=590,X=lerp(2700+EX,1243+h,p)+(1-Math.cos(w*.6))*9,Y=265;gsq(c,X,Y,h*1.4142,PI/4+(1-p)*PI/2,t-3.1);pword(c,t);pfoot(c,t)};
 // C: the square is woven into the word: over the I, under all the other letters
 const PC=(c,t)=>{base(c,LT);const p=roll1(seg(t,.2,2.8)),w=Math.max(0,t-2.8),g=Math.min(1,w/3);pword(c,t);gsq(c,lerp(2500+EX,1400,p)+Math.sin(w*.35)*34*g,lerp(-60,420,p)+Math.sin(w*.27)*16*g,1250,PI/4+(1-p)*PI/2,t-3.1,1,.78);
-  c.save();c.beginPath();c.rect(716,-200,3000,740);c.rect(-1000,540,6000,1000);c.clip();pword(c,t);c.restore();pfoot(c,t)};
+  pword(c,t,'OFF',2);pfoot(c,t)};
 
 // ---------- the Kickoff save the date email: drawn at its real size, 1200 x 1500 ----------
 // the pictures are real gold objects made of squares (mail_gold.py renders them in Blender, mail_post.py finishes them)
@@ -381,9 +407,9 @@ const COL3=804;
 // reading order, the same in all three: SAVE THE DATE, KICKOFF, the date in large numbers, the day row by row, the closing line. four sizes of type only
 const DAY='Sunday',NUM='07.02.27';
 // a line of Geist set to an exact width, standing on y. gives back its cap height
-const wide=(c,s,x,y,W,f,wt=700)=>{c.font=`${wt} 100px Geist`;c.letterSpacing='-1px';const m=c.measureText(s),px=W/(m.actualBoundingBoxRight+m.actualBoundingBoxLeft)*100;c.font=`${wt} ${px}px Geist`;c.letterSpacing=-.01*px+'px';c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=f;c.fillText(s,x+m.actualBoundingBoxLeft*px/100,y+px*.71);return px*.71};
+const wide=(c,s,x,y,W,f)=>{const cap=W/hw(s,'N');evenT(c,'N',s,x,y,cap,f);return cap};
 // KICKOFF on black, set to an exact width
-const plate=(c,s,x,y,W,p,v=p)=>{const k=(W-2*p)/heavyM(c,s,100,.05)[1]*100;c.fillStyle=K;c.fillRect(x,y,W,k+2*v);heavy(c,s,x+p,y+v,k,'#F3DDA6',.05);return k+2*v};
+const plate=(c,s,x,y,W,p,v=p)=>{const k=(W-2*p)/hw(s,'P');c.fillStyle=K;c.fillRect(x,y,W,k+2*v);evenT(c,'P',s,x+p,y+v,k,'#F3DDA6');return k+2*v};
 // B, chosen by the client. the headline over the full width, then one column on the left: KICKOFF alone in its black block, under it the day small and the date as wide as the block, the parts of the day, and clear of them the closing words. logos at the bottom
 // the thread comes from the top of the page, behind the E, and the cube hangs clear below it
 const MB=c=>{const G=436,E=L2+G,X=1038,HL='rgba(10,10,10,.28)';c.fillStyle='#F4F0E8';c.fillRect(0,0,1200,1500);noise(c,.34);const h1=60,a=fitW(c,'SAVE THE',CW),b2=h1+a+20;
@@ -415,12 +441,12 @@ const warm=(set,z,ok)=>set.forEach(([n,f],i)=>setTimeout(()=>{if(ok())still(n,f,
 
 // ---------- the deck ----------
 // [drawing, seconds until everything stands still]
-const S=[[BW,3.5],[EM,3.7],[CARDS,3.1],[ROLLS,900],[NIGHT,900],[FLAT,900],[PC,900],[MAIL,900],[GRID,900],[WALL,3.2]];
+const S=[[BW,3.5],[EM,3.7],[CARDS,3.1],[ROLLS,900],[NIGHT,900],[NIGHT2,900],[FLAT,900],[PC,900],[MAIL,900],[GRID,900],[WALL,3.2]];
 const cv=document.getElementById('c'),X=cv.getContext('2d');let cur=-1,run=0,cap=2,last=0;
 // the picture is 16:9 in the middle, its ground goes on to the edges of any screen. sharp up to twice full HD
 const paint=(t,still)=>{last=t;const W=innerWidth,H=innerHeight,z=Math.min(W/1920,H/1080),q=Math.min(devicePixelRatio,Math.max(1,(still?2:cap)/z)),w=Math.round(W*q),h=Math.round(H*q),k=z*q;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}EX=(w/k-1920)/2;EY=(h/k-1080)/2;X.setTransform(k,0,0,k,EX*k,EY*k);X.globalAlpha=1;X.globalCompositeOperation='source-over';S[cur][0](X,t,still);
   // slide number, in the corner of the screen itself
-  const s=String(cur+1).padStart(3,'0');if(S[cur][0])mono(X,s,1840+EX-mw(X,s)*13,1025+EY,13,[WALL,MAIL,NIGHT].includes(S[cur][0])?W_:K)};
+  const s=String(cur+1).padStart(3,'0');if(S[cur][0])mono(X,s,1840+EX-mw(X,s)*13,1025+EY,13,[WALL,MAIL,NIGHT,NIGHT2].includes(S[cur][0])?W_:K)};
 const btn=id=>document.getElementById(id);
 const go=(n,mode)=>{n=Math.max(0,Math.min(S.length-1,n));if(n===cur&&mode===undefined)return;cur=n;const id=++run,E=S[n][1];btn('prev').disabled=!n;btn('next').disabled=n===S.length-1;history.replaceState(null,'','#'+(n+1));if(mode==='end')return paint(E,1);paint(0);
   let t0=0,k=0,w0=0,wk=0;const step=now=>{if(id!==run)return;if(!t0)t0=w0=now;const t=Math.min(E,(now-t0)/1000);paint(t,t>=E);k++;if(++wk===10){if(now-w0>200)cap=Math.max(1,cap-.25);wk=0;w0=now}if(t<E)requestAnimationFrame(step);else{(window.__stat=window.__stat||{})[n+1]=Math.round(k/t);if(S[n+1]?.[0].set)warm(S[n+1][0].set,X.getTransform().a,()=>id===run)}};requestAnimationFrame(step)};
@@ -437,6 +463,6 @@ Promise.all([document.fonts.load('800 50px Geist'),document.fonts.load("500 20px
   // for checking: ?mail=A draws one email alone at its real size, 1200 x 1500
   const u=new URLSearchParams(location.search),q=u.get('shot'),m=MAILS.find(e=>e[0]===u.get('mail'));if(m){document.querySelectorAll('.nav').forEach(e=>e.remove());cv.style.cssText='position:fixed;left:0;top:0;width:1200px;height:1500px';const z=devicePixelRatio;cv.width=1200*z;cv.height=1500*z;X.scale(z,z);m[1](X);shine(X,m[0],2.2);return}
   if(q){const[a,b]=q.split(',').map(Number);cur=a-1;document.querySelectorAll('.nav').forEach(e=>e.remove());paint(Math.min(b,S[cur][1]),1);document.title='done';return}
-  go((+location.hash.slice(1)||1)-1);window.__deck={S,go};evenK('KICKOFF');setTimeout(()=>{warm3(TOP3);0},250)});
+  go((+location.hash.slice(1)||1)-1);window.__deck={S,go};setTimeout(()=>{warm3(TOP3);0},250)});
 
 </script></body></html>
