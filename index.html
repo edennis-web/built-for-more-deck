@@ -196,8 +196,8 @@ const gather=(c,x,F,k,col,e,X1)=>glass(c,[0,1,2].map(i=>{const p=pose(i),s=lerp(
 const BM=.13,boxH=(c,z)=>z*(1-2*BM)/MOREW(c)/capOf(c,1);
 // while the words change size they are one picture, painted once at a large size: drawing thirty letters anew for every frame is too slow
 const WP={},wordsP=(c,x,y,H,f)=>{const R=640,P=16;let o=WP[f];if(!o){o=WP[f]=document.createElement('canvas');o.width=Math.ceil(MOREW(c)*capOf(c,R))+2*P;o.height=R+2*P;words3(o.getContext('2d'),P,P,R,f)}const z=H/R;c.imageSmoothingQuality='high';c.drawImage(o,x-P*z,y-P*z,o.width*z,o.height*z)};
-// three lines -> everything inside one square. m: 0 = three squares beside the words, 1 = the words inside the square. the square rolls onto the words and grows, the letters turn over exactly where it covers them
-const morph3=(c,cx,cy,k0,G,col,f,on,m,p,t)=>{const g=soft(seg(m,.4,.95)),k=k0*lerp(1,G,g),H=k*T3(c),tw=MOREW(c)*capOf(c,H),W=m3w(c)*k0,s=soft(seg(m,.08,.85)),tx=lerp(cx-W/2+(MW3(c)+L3)*k0,cx-tw/2,s),F=lerp(cy+k0*T3(c)/2,cy+H/2,s),x=tx-(MW3(c)+L3)*k,wr=m<1?wordsP:words3;
+// three lines -> everything inside one square, cx cy = its centre, c0 = centre of the logo before, if it is somewhere else. m: 0 = three squares beside the words, 1 = the words inside the square. the square rolls onto the words and grows, the letters turn over exactly where it covers them
+const morph3=(c,cx,cy,k0,G,col,f,on,m,p,t,c0=[cx,cy])=>{const g=soft(seg(m,.4,.95)),k=k0*lerp(1,G,g),H=k*T3(c),tw=MOREW(c)*capOf(c,H),W=m3w(c)*k0,s=soft(seg(m,.08,.85)),tx=lerp(c0[0]-W/2+(MW3(c)+L3)*k0,cx-tw/2,s),F=lerp(c0[1]+k0*T3(c)/2,cy+H/2,s),x=tx-(MW3(c)+L3)*k,wr=m<1?wordsP:words3;
   if(m<=0)return main3(c,x,F,k,col,f,p,t);wr(c,tx,F-H,H,f);const e=soft(seg(m,0,.4)),X1=tx-(L3+.5)*k;if(e<1&&m<.4)return in3(c,()=>gather(c,x,F,k,col,e,X1));
   // it rolls over its front corner and gets larger on the way, until the margin is the same on both sides
   const r=soft(seg(m,.4,.85)),a=r*PI/2,z=lerp(k,tw/(1-2*BM),r),q=[lerp(X1,tx+tw/2,r),lerp(F,F-H/2+z/2,r)-half(z,a),z,a];
@@ -251,9 +251,13 @@ const main1=(c,x,F,k,col,f,p=1,t=[1,1,1])=>{mark(c,x,F,k*MH,col,p);line(c,x+(MW+
 const evCol=e=>{const g=EC[e][0];return[mix(g,K,.45),mix(g,W_,.5),g]},evName=(c,e,x,y,n,p)=>riseH(c,e,x,y,n,EC[e][0],p,0,'E');
 // 3. the one-line logo with its three squares in the colour of each event, and the name under the words. two columns of three, the same edges as everywhere (80 and 1840)
 const EV3=(c,t)=>{base(c,K);const W=780,k=W/m1w(c),n=k*.94,g=k*.56,P=312,y0=(1080-2*P-k*MH-g-n)/2+k*MH;EN.forEach((e,i)=>{const x=i%2?1840-W:80,d=i%2*.12+(i/2|0)*.2,F=y0+(i/2|0)*P,X=x+(MW+SG)*k;if(t<=d)return;c.save();c.globalAlpha=soft(seg(t,d,d+.45));mark(c,x,F,k*MH,evCol(e),pp(t,d,1.8),0,1);c.restore();line(c,X,F-k,k,W_,tt(t,d+.8));evName(c,e,X,F+g,n,seg(t,d+1.2,d+2.1))})};
-// 4. the one-square logo: every square rolls in, lands flat, grows, and the three lines come up inside it
-const evAt=i=>[340+i%3*620,270+(i/3|0)*480],EVN=32;
-const EV1=(c,t)=>{base(c,K);const z=324,m=z*BM,H=boxH(c,z);EN.forEach((e,i)=>{const[x,y]=evAt(i),d=i*.12,u=t-d;if(u<=0)return;const r=lerp(z*.6,z,soft(seg(u,.75,1.4))),q=rollTo(x,y+r/2,r,r*(1-roll1(seg(u,0,1.05))));c.save();c.globalAlpha=soft(seg(u,0,.4));path(c,q);c.fillStyle=EC[e][0];c.fill();c.restore();words3(c,x-z/2+m,y-H/2,H,EC[e][2],[0,1,2].map(j=>seg(u,1.15+j*.1,1.95+j*.1)));evName(c,e,x-z/2,y+z/2+28,EVN,seg(u,1.45,2.3))})};
+// 4. the three-line logo with the name as its fourth line: same left edge, same letter height, same space. then every logo turns into its one square with the words inside, and the name goes under it
+// EVP = from logo to logo, EVW = widest logo with its name (MILESTONES ends at 1840)
+const evAt=i=>[340+i%3*620,270+(i/3|0)*480],EVN=32,EVP=620,EVW=520;
+const EV1=(c,t)=>{base(c,K);const ca=capOf(c,T3(c)),z=324,k=EVW/(MW3(c)+L3+ca*Math.max(...EN.map(e=>hw(e,'E')))),n=ca*k,H=k*T3(c),G=z*(1-2*BM)/(n*MOREW(c)),W=m3w(c)*k;EN.forEach((e,i)=>{const[x,y]=evAt(i),X=80+i%3*EVP,Y=300+(i/3|0)*480-(1+LEAD)*n/2,F=Y+H/2,tx=X+(MW3(c)+L3)*k,d0=i*.09,d=2.6+i*.12,m=seg(t,d,d+2.3),q=soft(seg(m,.08,.85)),v=soft(seg(m,.4,.85)),h=H*lerp(1,G,soft(seg(m,.4,.95))),E=z/2-H*G/2;if(t<=d0)return;
+  if(m<=0){c.save();c.globalAlpha=soft(seg(t,d0,d0+.4));main3(c,X,F,k,evCol(e),W_,pp(t,d0,1.5),tt(t,d0+.7),0,1);c.restore()}else morph3(c,x,y,k,G,evCol(e),W_,EC[e][2],m,1,[1,1,1],[X+W/2,Y]);
+  // the name stays the fourth line, right under the words, until the square grows around them. then it moves down with the floor of the square, to its left edge
+  evName(c,e,lerp(tx,x-MOREW(c)*capOf(c,h)/2,q)-z*BM*v,lerp(F,y+h/2,q)+lerp(LEAD*n,E+28,v),lerp(n,EVN,v),seg(t,d0+1,d0+1.8))})};
 // one logo, live: every event washes over the last one. goes round until the slide is left
 const LIVE=(c,t)=>{const P=2.1,n=Math.floor(t/P),q=t-n*P,W=980,x=(1920-W)/2;const one=(i,s,first)=>{const e=EN[i%6];base(c,TH[e][0]);ground(c,e,-EX-2,-EY-2,1924+2*EX,1084+2*EY);evLogo(c,e,x,(1080-evH(c,W))/2,W,pp(s,.1,1.35),first?tt(s,.5):[1,1,1],seg(s,.55,1.25))};
   const k=n?soft(seg(q,0,.75)):1;if(k<1)one(n-1,P,0);c.save();c.beginPath();c.rect(-EX-2,-EY-2,(1924+2*EX)*k,1084+2*EY);c.clip();one(n,q,!n);c.restore()};
@@ -501,7 +505,7 @@ const warm=(set,z,ok)=>set.forEach(([n,f],i)=>setTimeout(()=>{if(ok())still(n,f,
 
 // ---------- the deck ----------
 // [drawing, seconds until everything stands still]
-const S=[[LOGO,900],[EM,3.8],[EV3,3],[EV1,3.1],[ROLLS,900],[NIGHT2,900],[GRID,900],[WALL,3.2]];
+const S=[[LOGO,900],[EM,3.8],[EV3,3],[EV1,5.6],[ROLLS,900],[NIGHT2,900],[GRID,900],[WALL,3.2]];
 const cv=document.getElementById('c'),X=cv.getContext('2d');let cur=-1,run=0,cap=2,last=0;
 // the picture is 16:9 in the middle, its ground goes on to the edges of any screen. sharp up to twice full HD
 const paint=(t,still)=>{last=t;const W=innerWidth,H=innerHeight,z=Math.min(W/1920,H/1080),q=Math.min(devicePixelRatio,Math.max(1,(still?2:cap)/z)),w=Math.round(W*q),h=Math.round(H*q),k=z*q;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}EX=(w/k-1920)/2;EY=(h/k-1080)/2;X.setTransform(k,0,0,k,EX*k,EY*k);X.globalAlpha=1;X.globalCompositeOperation='source-over';S[cur][0](X,t,still);
