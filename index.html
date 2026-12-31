@@ -89,6 +89,8 @@ const heavy=(c,s,x,y,cap,f,b=.07)=>{const m=heavyM(c,s,cap,b);c.fillStyle=c.stro
 // each kind of type: g, and how one letter is drawn with its left ink edge at x and its top at y
 const DP=.17,DS=.23,SLANT='AVWYT',STY={
   X:{g:.112,d:(c,l,x,y,cap,f)=>{if(l==='i'){const w=cap*IW,h=cap/2;c.fillStyle=f;c.beginPath();c.rect(x+w*IO,y,w,h+.01);c.rect(x,y+h-.01,w,h+.01);c.fill()}else txt(c,l,x-ink(c,l).l*cap,y+cap,cap,f)}},
+  // Y = the same as X, but BUILT with the plain I of the font (slide 6, where the airis logo stands right above it)
+  Y:{g:.112,d:(c,l,x,y,cap,f)=>STY.X.d(c,l,x,y,cap,f)},
   H:{g:.054,d:(c,l,x,y,cap,f)=>heavy(c,l,x,y,cap,f)},
   P:{g:.075,d:(c,l,x,y,cap,f)=>heavy(c,l,x,y,cap,f,.05)},
   M:{g:.35,d:(c,l,x,y,cap,f)=>mono(c,l,x,y,cap,f)},
@@ -308,28 +310,31 @@ const ROLLS=(c,t)=>{const{F,H,X,big}=R5,g=.12,k1=hw('KICK'),cap=1760/(k1+g+2+g),
 const NT={X:1420,z:236,F:1000,big:830,P:22};
 // a little gold dust that catches the light, few and small, most of it near the cube
 const dust=(c,u,X)=>{const a=soft(seg(u,1.2,3));if(a<=0)return;c.save();for(let i=0;i<30;i++){const r=rnd(i*5+2),r2=rnd(i*11+4),r3=rnd(i*3+9),x=i<18?X+(r-.5)*1100:r*1900,y=30+r2*600+Math.sin(u*.25+i)*7,k=Math.pow(Math.max(0,Math.sin(u*(.55+r3*.5)+i*2.4)),4),s=(5+r3*r3*11)*(.6+.4*k);if(x>1920+EX)continue;c.globalAlpha=a*(.16+.84*k);path(c,[x,y,s,PI/4+u*.2+i]);c.fillStyle=k>.75?'#FFF0C2':'#E9B650';c.fill()}c.restore()};
-// on: the opening where the white square of the theme itself goes on. first airis, then KICKOFF, then the square writes BUILT FOR MORE and rests for a moment at the end of the line and rolls on, over KICKOFF, larger with every turn and more and more gold. it stops on its corner where the thread catches it. nothing stays behind at the end of the line
+// on: the opening where the white square of the theme itself goes on. first KICKOFF, then the square writes BUILT FOR MORE while airis comes up right above it, both together. the square rests for a moment at the end of the line and rolls on, over KICKOFF, larger with every turn and more and more gold. it stops on its corner where the thread catches it. nothing stays behind at the end of the line
 // go = the square comes in, end = the line is written and the square stands at its end, on = after a short rest it rolls on, at = the thread catches it
-const NT2={k:4,go:1.3,end:3,on:3.15,at:5.55};
-const nightF=on=>(c,t)=>{base(c,K);const{X,big,P}=NT,cap=1760/hw('KICKOFF'),F=NT.F,y=F-cap,at_=on?NT2.at:2.6,u=t-at_,o=700/strW(c),W=X-780;
+const NT2={k:4,go:.85,end:2.55,on:2.7,at:5.1};
+const nightF=on=>(c,t)=>{base(c,K);const{X,big,P}=NT,cap=1760/hw('KICKOFF'),F=NT.F,y=F-cap,at_=on?NT2.at:2.6,u=t-at_,lw=['BUILT','FOR','MORE'].map(v=>hw(v,on?'Y':'X')),o=700/(lw[0]+lw[1]+lw[2]+.68+SG+1),W=X-780,
+    theme=()=>{let x=80;['BUILT','FOR','MORE'].forEach((v,i)=>{evenT(c,'Y',v,x,y-46-o,o,W_);x+=(lw[i]+.34)*o})};
   // the growth of one turn, so that the last turn ends exactly under the thread
   let gr=1.45;if(on)for(let i=0;i<12;i++){let f=-W,d=0;for(let j=1;j<=NT2.k;j++){f+=o*Math.pow(gr,j);d+=o*j*Math.pow(gr,j-1)}gr-=f/d}
   const z=on?o*Math.pow(gr,NT2.k):NT.z,Z=z/TB.side,cy=y-z*.7071;
-  dust(c,u,X);riseH(c,'KICKOFF',80,y,cap,W_,on?seg(t,.55,1.65):seg(t,0,1.1));
+  dust(c,u,X);riseH(c,'KICKOFF',80,y,cap,W_,seg(t,0,1.1));
   const fl=y-46;if(!on)straight(c,80,fl-o,o,W_,W_,seg(t,2,3.6));
-  else if(u>=0)line(c,80,fl-o,o,W_,[1,1,1]);
+  else if(u>=0)theme();
   else{warm3(big*c.getTransform().a);if(t>NT2.go){
     // two ways: d0 = from outside the screen to the end of the line, then v turns, each gr times larger than the one before. D = how far it has come
     const d0=780+EX+o*1.5,C=W/(Math.pow(gr,NT2.k)-1),e=seg(t,NT2.on,at_),D=t<NT2.on?(roll1(seg(t,NT2.go,NT2.end))-1)*d0:(soft(e)*.5+e*e*(3-2*e)*.5)*C*(Math.pow(gr,NT2.k+.5)-1);let q,v=-1;
     if(D<0)q=rollTo(780-o/2,fl,o,-D);else{v=Math.min(NT2.k+.5,Math.log(1+D/C)/Math.log(gr));const i=Math.min(NT2.k,Math.floor(v)),f=v-i,A=f*PI/2,s=o*Math.pow(gr,Math.min(NT2.k,v)),py=i?y:lerp(fl,y,soft(f));let px=780;for(let j=1;j<=i;j++)px+=o*Math.pow(gr,j);
       // it turns over its front corner. the first turn also takes it down from the line of the theme to the top of KICKOFF
       q=[px+(Math.sin(A)-Math.cos(A))*s/2,py-(Math.sin(A)+Math.cos(A))*s/2,s,A]}
-    c.save();if(v<.5){c.beginPath();c.rect(80-o,fl-o*1.1,Math.max(0,q[0]-half(q[2],q[3])-o*.08-80+o),o*1.2);c.clip()}line(c,80,fl-o,o,W_,[1,1,1]);c.restore();
+    c.save();if(v<.5){c.beginPath();c.rect(80-o,fl-o*1.1,Math.max(0,q[0]-half(q[2],q[3])-o*.08-80+o),o*1.2);c.clip()}theme();c.restore();
     const h=q[2]*.7072,w=1-soft(seg(v,.2,2.3));gold(c,q,IMG.a,[q[0]-h,q[1]-h,2*h,2*h]);if(w>0){c.save();c.globalAlpha=w;path(c,q);c.fillStyle=W_;c.fill();c.restore()}}}
   if(!on&&u<0){warm3(big*c.getTransform().a);const q=rollTo(X+z/2,y,z,z/2+(1-roll1(seg(t,.5,at_)))*(X+z*2+EX)),r=q[2]*.7072;gold(c,q,IMG.a,[q[0]-r,q[1]-r,2*r,2*r])}
   if(t>at_-.7)swing(c,X,u,top=>{const v=soft(seg(u,.7,2.5)),ZZ=lerp(Z,big,v),p=lerp(cy-z*.7071-TB.top*Z,P,v);cord(c,X,top,lerp(-EY-20,p+TB.top*ZZ+3,glide(seg(t,at_-.7,at_))));
     if(u>0)disco(c,X,p,ZZ,u,()=>{const r=z*.7072;gold(c,[X,cy,z,PI/4],IMG.a,[X-r,cy-r,2*r,2*r])},0,big,0)});
-  const a=soft(on?seg(t,.1,.9):seg(t,at_,at_+.8));if(a>0){c.save();c.globalAlpha=a;airis(c,80,80,170,W_);c.restore()}};
+  // on: airis stands right above BUILT FOR MORE and comes up while the square writes the line, both together
+  if(on){const w=136,hh=w*26/86,ay=y-46-o-38-hh,p=glide(seg(t,1.2,2.3));if(p>0){c.save();c.beginPath();c.rect(70,ay-4,w+20,hh+8);c.clip();airis(c,80,ay+(1-p)*(hh+10),w,W_);c.restore()}return}
+  const a=soft(seg(t,at_,at_+.8));if(a>0){c.save();c.globalAlpha=a;airis(c,80,80,170,W_);c.restore()}};
 const NIGHT=nightF(0),NIGHT2=nightF(1);
 // ---------- 7 + 8. Kickoff opener, flat: the KICKOFF square of the shapes slide, very large. one square comes down on the thread and opens into sixteen see-through ones, then the crossings flash like mirrors ----------
 const FS={z:1.24,c:['#FEEDB6','#FCDF90']};
