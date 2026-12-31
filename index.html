@@ -248,13 +248,12 @@ const evLogo=(c,e,x,y,W,p=1,q=[1,1,1],r=1,tr)=>{const[,col,f]=TH[e],cap=evCap(c,
 const EC={...TH,KICKOFF:['#FFD24A',['#F2A516','#FFF1C4',K],K]};
 const main1=(c,x,F,k,col,f,p=1,t=[1,1,1])=>{mark(c,x,F,k*MH,col,p);line(c,x+(MW+SG)*k,F-k,k,f,t)};
 // quiet, on black: only the logo has colour
-const evCol=e=>{const g=EC[e][0];return[mix(g,K,.45),mix(g,W_,.5),g]},EVN=32,evName=(c,e,x,y,n,p)=>riseH(c,e,x,y,n,EC[e][0],p,0,'E');
-// 3. one line for each event: the three squares in its colour, BUILT FOR MORE and the name, all one letter height, in the middle of the screen
-const EV3=(c,t)=>{base(c,K);const k=62,P=160,g=.75,W=(m1w(c)+g+Math.max(...EN.map(e=>hw(e,'E'))))*k,x=(1920-W)/2,y0=(1080-5*P-k*MH)/2+k*MH;EN.forEach((e,i)=>{const d=i*.13,F=y0+i*P,X=x+(MW+SG)*k;if(t<=d)return;c.save();c.globalAlpha=soft(seg(t,d,d+.45));mark(c,x,F,k*MH,evCol(e),pp(t,d,1.8),0,1);c.restore();line(c,X,F-k,k,W_,tt(t,d+.8));evName(c,e,X+(lineW(c)+g)*k,F-k,k,seg(t,d+1.2,d+2.1))})};
-// 4. the three-line logo rolls in, then every logo turns into its one square with the words inside. the name goes along
-const EVW=520,evAt=i=>[340+i%3*620,270+(i/3|0)*480];
-const EV1=(c,t)=>{base(c,K);const k=EVW/m3w(c),z=324,G=z*(1-2*BM)/(k*T3(c)*capOf(c,1)*MOREW(c));EN.forEach((e,i)=>{const[x,y]=evAt(i),d0=i*.09,d=2.3+i*.12,m=seg(t,d,d+2.3),q=soft(seg(m,.3,.9)),F=y+k*T3(c)/2;if(t<=d0)return;
-  if(m<=0){c.save();c.globalAlpha=soft(seg(t,d0,d0+.4));main3(c,x-EVW/2,F,k,evCol(e),W_,pp(t,d0,1.5),tt(t,d0+.7),0,1);c.restore()}else morph3(c,x,y,k,G,evCol(e),W_,EC[e][2],m,1,[1,1,1]);evName(c,e,lerp(x-EVW/2,x-z/2,q),lerp(F,y+z/2,q)+28,EVN,seg(t,d0+.9,d0+1.7))})};
+const evCol=e=>{const g=EC[e][0];return[mix(g,K,.45),mix(g,W_,.5),g]},evName=(c,e,x,y,n,p)=>riseH(c,e,x,y,n,EC[e][0],p,0,'E');
+// 3. the one-line logo with its three squares in the colour of each event, and the name under the words. two columns of three, the same edges as everywhere (80 and 1840)
+const EV3=(c,t)=>{base(c,K);const W=780,k=W/m1w(c),n=k*.94,g=k*.56,P=312,y0=(1080-2*P-k*MH-g-n)/2+k*MH;EN.forEach((e,i)=>{const x=i%2?1840-W:80,d=i%2*.12+(i/2|0)*.2,F=y0+(i/2|0)*P,X=x+(MW+SG)*k;if(t<=d)return;c.save();c.globalAlpha=soft(seg(t,d,d+.45));mark(c,x,F,k*MH,evCol(e),pp(t,d,1.8),0,1);c.restore();line(c,X,F-k,k,W_,tt(t,d+.8));evName(c,e,X,F+g,n,seg(t,d+1.2,d+2.1))})};
+// 4. the one-square logo: every square rolls in, lands flat, grows, and the three lines come up inside it
+const evAt=i=>[340+i%3*620,270+(i/3|0)*480],EVN=32;
+const EV1=(c,t)=>{base(c,K);const z=324,m=z*BM,H=boxH(c,z);EN.forEach((e,i)=>{const[x,y]=evAt(i),d=i*.12,u=t-d;if(u<=0)return;const r=lerp(z*.6,z,soft(seg(u,.75,1.4))),q=rollTo(x,y+r/2,r,r*(1-roll1(seg(u,0,1.05))));c.save();c.globalAlpha=soft(seg(u,0,.4));path(c,q);c.fillStyle=EC[e][0];c.fill();c.restore();words3(c,x-z/2+m,y-H/2,H,EC[e][2],[0,1,2].map(j=>seg(u,1.15+j*.1,1.95+j*.1)));evName(c,e,x-z/2,y+z/2+28,EVN,seg(u,1.45,2.3))})};
 // one logo, live: every event washes over the last one. goes round until the slide is left
 const LIVE=(c,t)=>{const P=2.1,n=Math.floor(t/P),q=t-n*P,W=980,x=(1920-W)/2;const one=(i,s,first)=>{const e=EN[i%6];base(c,TH[e][0]);ground(c,e,-EX-2,-EY-2,1924+2*EX,1084+2*EY);evLogo(c,e,x,(1080-evH(c,W))/2,W,pp(s,.1,1.35),first?tt(s,.5):[1,1,1],seg(s,.55,1.25))};
   const k=n?soft(seg(q,0,.75)):1;if(k<1)one(n-1,P,0);c.save();c.beginPath();c.rect(-EX-2,-EY-2,(1924+2*EX)*k,1084+2*EY);c.clip();one(n,q,!n);c.restore()};
@@ -502,7 +501,7 @@ const warm=(set,z,ok)=>set.forEach(([n,f],i)=>setTimeout(()=>{if(ok())still(n,f,
 
 // ---------- the deck ----------
 // [drawing, seconds until everything stands still]
-const S=[[LOGO,900],[EM,3.8],[EV3,3],[EV1,5.3],[ROLLS,900],[NIGHT2,900],[GRID,900],[WALL,3.2]];
+const S=[[LOGO,900],[EM,3.8],[EV3,3],[EV1,3.1],[ROLLS,900],[NIGHT2,900],[GRID,900],[WALL,3.2]];
 const cv=document.getElementById('c'),X=cv.getContext('2d');let cur=-1,run=0,cap=2,last=0;
 // the picture is 16:9 in the middle, its ground goes on to the edges of any screen. sharp up to twice full HD
 const paint=(t,still)=>{last=t;const W=innerWidth,H=innerHeight,z=Math.min(W/1920,H/1080),q=Math.min(devicePixelRatio,Math.max(1,(still?2:cap)/z)),w=Math.round(W*q),h=Math.round(H*q),k=z*q;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}EX=(w/k-1920)/2;EY=(h/k-1080)/2;X.setTransform(k,0,0,k,EX*k,EY*k);X.globalAlpha=1;X.globalCompositeOperation='source-over';S[cur][0](X,t,still);
