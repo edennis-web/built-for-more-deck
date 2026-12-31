@@ -82,6 +82,13 @@ const MOREW=c=>wd(c,'MORE');
 // a large word in the second typeface. the file holds one weight, so b (part of the cap height) makes the strokes heavier. x,y = left ink edge and cap top
 const heavyF=(c,cap)=>{c.font=`500 ${cap/.71}px 'Geist Mono'`;c.letterSpacing=-.02*cap/.71+'px';c.textAlign='left';c.textBaseline='alphabetic'},heavyM=(c,s,cap,b=.07)=>{const q=cap*(1-b);heavyF(c,q);const m=c.measureText(s);return[-m.actualBoundingBoxLeft-cap*b/2,m.actualBoundingBoxRight+m.actualBoundingBoxLeft+cap*b,q]};
 const heavy=(c,s,x,y,cap,f,b=.07)=>{const m=heavyM(c,s,cap,b);c.fillStyle=c.strokeStyle=f;c.lineWidth=cap*b;c.lineJoin='miter';c.miterLimit=3;c.fillText(s,x-m[0],y+cap*(1-b/2));c.strokeText(s,x-m[0],y+cap*(1-b/2));return m[1]};
+// the same heavy word, every letter placed by hand: the closest distance between any two neighbours is exactly g (in letter heights). the monospaced font by itself leaves large and small gaps.
+// evenK: once per word, [where each letter starts, total width], in letter heights. each letter is drawn alone and its outer edge is read line by line
+const EVK={},evenK=(s,g=.054)=>{const key=s+g;if(EVK[key])return EVK[key];const Q=500,pad=60,H=Q+2*pad,o=document.createElement('canvas');o.width=Q*1.2+2*pad;o.height=H;const c=o.getContext('2d',{willReadFrequently:true}),ED={};
+  const edge=l=>{if(ED[l])return ED[l];c.clearRect(0,0,o.width,H);heavy(c,l,pad,pad,Q,'#000');const d=c.getImageData(0,0,o.width,H).data,W=o.width,L=[],R=[];for(let y=0;y<H;y++){let a=1e9,b=-1e9;for(let x=0;x<W;x++){const v=d[(y*W+x)*4+3]/255;if(v>.02){a=x+1-v;break}}for(let x=W-1;x>=0;x--){const v=d[(y*W+x)*4+3]/255;if(v>.02){b=x+v;break}}L.push(a-pad);R.push(b-pad)}return ED[l]=[L,R,heavyM(c,l,Q)[1]]};
+  const G=g*Q,X=[0];for(let i=1;i<s.length;i++){const R=edge(s[i-1])[1],L=edge(s[i])[0];let m=-1e9;for(let a=0;a<H;a++)if(R[a]>-1e8)for(let b=Math.max(0,Math.ceil(a-G));b<=Math.min(H-1,a+G);b++)if(L[b]<1e8)m=Math.max(m,R[a]-L[b]+Math.sqrt(Math.max(0,G*G-(a-b)*(a-b))));X.push(X[i-1]+m)}
+  return EVK[key]=[X.map(v=>v/Q),(X[X.length-1]+edge(s[s.length-1])[2])/Q]};
+const riseE=(c,s,x,y,cap,f,p)=>{if(p<=0)return;const[P,w]=evenK(s);c.save();c.beginPath();c.rect(x-cap*.1,y-cap*.04,(w+.2)*cap,cap*1.08);c.clip();[...s].forEach((l,i)=>heavy(c,l,x+P[i]*cap,y+(1-glide(p))*cap*1.1,cap,f));c.restore()};
 const riseH=(c,s,x,y,cap,f,p)=>{if(p<=0)return;c.save();c.beginPath();c.rect(x-cap*.1,y-cap*.04,heavyM(c,s,cap)[1]+cap*.2,cap*1.08);c.clip();heavy(c,s,x,y+(1-glide(p))*cap*1.1,cap,f);c.restore()};
 const rise=(c,s,x,y,cap,f,p)=>{if(p<=0)return;c.save();c.beginPath();c.rect(x-cap*.1,y-cap*.04,wd(c,s)*cap+cap*.2,cap*1.08);c.clip();T(c,s,x,y+(1-glide(p))*cap*1.1,cap,f);c.restore()};
 const riseM=(c,s,x,y,cap,f,p)=>{if(p<=0)return;c.save();c.beginPath();c.rect(x-cap,y-cap*.3,mw(c,s)*cap+cap*2,cap*1.6);c.clip();mono(c,s,x,y+(1-glide(p))*cap*1.7,cap,f);c.restore()};
@@ -284,8 +291,8 @@ const ROLLS=(c,t)=>{const{F,H,X,big}=R5,g=.12,k1=heavyM(c,'KICK',100)[1]/100,cap
 const NT={X:1420,z:236,F:1000,big:830,P:22};
 // a little gold dust that catches the light, few and small, most of it near the cube
 const dust=(c,u,X)=>{const a=soft(seg(u,1.2,3));if(a<=0)return;c.save();for(let i=0;i<30;i++){const r=rnd(i*5+2),r2=rnd(i*11+4),r3=rnd(i*3+9),x=i<18?X+(r-.5)*1100:r*1900,y=30+r2*600+Math.sin(u*.25+i)*7,k=Math.pow(Math.max(0,Math.sin(u*(.55+r3*.5)+i*2.4)),4),s=(5+r3*r3*11)*(.6+.4*k);if(x>1920+EX)continue;c.globalAlpha=a*(.16+.84*k);path(c,[x,y,s,PI/4+u*.2+i]);c.fillStyle=k>.75?'#FFF0C2':'#E9B650';c.fill()}c.restore()};
-const NIGHT=(c,t)=>{base(c,K);const{X,z,big,P}=NT,cap=1760/heavyM(c,'KICKOFF',100)[1]*100,F=NT.F,y=F-cap,at_=2.6,u=t-at_,Z=z/TB.side,cy=y-z*.7071;
-  dust(c,u,X);riseH(c,'KICKOFF',80,y,cap,W_,seg(t,0,1.1));
+const NIGHT=(c,t)=>{base(c,K);const{X,z,big,P}=NT,cap=1760/evenK('KICKOFF')[1],F=NT.F,y=F-cap,at_=2.6,u=t-at_,Z=z/TB.side,cy=y-z*.7071;
+  dust(c,u,X);riseE(c,'KICKOFF',80,y,cap,W_,seg(t,0,1.1));
   const o=700/strW(c);straight(c,80,y-46-o,o,W_,W_,seg(t,2,3.6));
   if(u<0){warm3(big*c.getTransform().a);const q=rollTo(X+z/2,y,z,z/2+(1-roll1(seg(t,.5,at_)))*(X+z*2+EX)),r=q[2]*.7072;gold(c,q,IMG.a,[q[0]-r,q[1]-r,2*r,2*r])}
   if(t>1.9)swing(c,X,u,top=>{const v=soft(seg(u,.7,2.5)),ZZ=lerp(Z,big,v),p=lerp(cy-z*.7071-TB.top*Z,P,v);cord(c,X,top,lerp(-EY-20,p+TB.top*ZZ+3,glide(seg(t,1.9,at_))));
@@ -430,6 +437,6 @@ Promise.all([document.fonts.load('800 50px Geist'),document.fonts.load("500 20px
   // for checking: ?mail=A draws one email alone at its real size, 1200 x 1500
   const u=new URLSearchParams(location.search),q=u.get('shot'),m=MAILS.find(e=>e[0]===u.get('mail'));if(m){document.querySelectorAll('.nav').forEach(e=>e.remove());cv.style.cssText='position:fixed;left:0;top:0;width:1200px;height:1500px';const z=devicePixelRatio;cv.width=1200*z;cv.height=1500*z;X.scale(z,z);m[1](X);shine(X,m[0],2.2);return}
   if(q){const[a,b]=q.split(',').map(Number);cur=a-1;document.querySelectorAll('.nav').forEach(e=>e.remove());paint(Math.min(b,S[cur][1]),1);document.title='done';return}
-  go((+location.hash.slice(1)||1)-1);window.__deck={S,go};setTimeout(()=>{warm3(TOP3);0},250)});
+  go((+location.hash.slice(1)||1)-1);window.__deck={S,go};evenK('KICKOFF');setTimeout(()=>{warm3(TOP3);0},250)});
 
 </script></body></html>
