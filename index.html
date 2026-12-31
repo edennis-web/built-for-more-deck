@@ -88,8 +88,9 @@ const heavy=(c,s,x,y,cap,f,b=.07)=>{const m=heavyM(c,s,cap,b);c.fillStyle=c.stro
 // no word is set by the font itself: the closest distance between any two neighbours in a word is the same, g (in letter heights). the font alone leaves large and small gaps, most of all the monospaced one.
 // DP: an open side (under the arm of T, over the foot of L, beside a K or an O) counts only this deep, so that no letter crawls into another one. two slanted letters side by side (VA, AT) may go deeper, DS
 // each kind of type: g, and how one letter is drawn with its left ink edge at x and its top at y
-const DP=.17,DS=.23,SLANT='AVWYT',STY={
-  X:{g:.112,d:(c,l,x,y,cap,f)=>{if(l==='i'){const w=cap*IW,h=cap/2;c.fillStyle=f;c.beginPath();c.rect(x+w*IO,y,w,h+.01);c.rect(x,y+h-.01,w,h+.01);c.fill()}else txt(c,l,x-ink(c,l).l*cap,y+cap,cap,f)}},
+// UST = thickness of the upright strokes of the U in this font, in letter heights. the split i of BUILT keeps its shape and is exactly as heavy
+const UST=.2523,DP=.17,DS=.23,SLANT='AVWYT',STY={
+  X:{g:.112,d:(c,l,x,y,cap,f)=>{if(l==='i'){const w=cap*UST,h=cap/2;c.fillStyle=f;c.beginPath();c.rect(x+w*IO,y,w,h+.01);c.rect(x,y+h-.01,w,h+.01);c.fill()}else txt(c,l,x-ink(c,l).l*cap,y+cap,cap,f)}},
   H:{g:.054,d:(c,l,x,y,cap,f)=>heavy(c,l,x,y,cap,f)},
   // E: event names at a small size, easy to read: lighter strokes and open, equal gaps
   E:{g:.15,d:(c,l,x,y,cap,f)=>heavy(c,l,x,y,cap,f,.045)},
@@ -165,11 +166,13 @@ const init3=()=>{const cv=document.createElement('canvas'),g=cv.getContext('webg
   const C=DATA3.cam;g.uniform3f(U('ro'),C[0][3],C[1][3],C[2][3]);g.uniform3fv(U('up'),DATA3.up);g.uniformMatrix3fv(U('cam'),false,[0,1,2].flatMap(j=>[0,1,2].map(i=>C[i][j])));g.uniformMatrix3fv(U('F'),false,DATA3.F.flatMap(m=>[0,1,2].flatMap(j=>[0,1,2].map(i=>m[i][j]))));
   return G3={cv,g,U:{px:U('px'),hk:U('hk'),rot:U('rot'),loc:U('loc')}}};
 // turn: 0 = one side seen straight on, 1 = the cube as it hangs. spin: how far it has turned around the thread, in radians
-const cube3=(px,turn,spin)=>{const{cv,g,U}=G3||init3();if(!g)return null;px=Math.max(64,Math.min(TOP3,Math.round(px)));const now=performance.now(),dt=now-pace[0];pace[0]=now;if(dt<120){pace[1]+=dt;if(++pace[2]===30){if(pace[1]>30*19.5&&TOP3>1000)TOP3=Math.max(1000,Math.round(Math.min(TOP3,px)*.85));pace[1]=pace[2]=0}}else pace[1]=pace[2]=0;if(cv.width!==px)cv.width=cv.height=px;g.viewport(0,0,px,px);g.enable(g.SCISSOR_TEST);g.scissor(0,Math.floor(px*(1-SEE3[1])),Math.ceil(px*SEE3[0]),px);
+const cube3=(px,turn,spin)=>{const{cv,g,U}=G3||init3();if(!g)return null;px=Math.max(64,Math.min(TOP3,Math.round(px)));const now=performance.now(),dt=now-pace[0];pace[0]=now;if(dt<400){pace[1]+=dt;if(++pace[2]===14){if(pace[1]>14*19.5&&TOP3>1000)TOP3=Math.max(1000,Math.round(Math.min(TOP3,px)*.85));pace[1]=pace[2]=0}}else pace[1]=pace[2]=0;if(cv.width!==px)cv.width=cv.height=px;g.viewport(0,0,px,px);g.enable(g.SCISSOR_TEST);g.scissor(0,Math.floor(px*(1-SEE3[1])),Math.ceil(px*SEE3[0]),px);
   const a=DATA3.q0,b=DATA3.q1,h=Math.acos(Math.min(1,a.reduce((s,v,i)=>s+v*b[i],0))),s=Math.sin(h),u=turn*turn*(3-2*turn);let q=a.map((v,i)=>(v*Math.sin((1-u)*h)+b[i]*Math.sin(u*h))/s);const S=Math.sin(-spin/2);q=qmul(q,[Math.cos(spin/2),...DATA3.up.map(v=>v*S)]);
   const m=qmat(q),R=3.4*Math.sqrt(3)/2,t=[0,1,2].map(i=>R*(m[i]*DATA3.up[0]+m[3+i]*DATA3.up[1]+m[6+i]*DATA3.up[2]));g.uniformMatrix3fv(U.rot,false,m);g.uniform3f(U.loc,-t[0],0,R-t[2]);g.uniform1f(U.px,px);g.uniform1f(U.hk,Math.min(1,u*2.2));g.drawArrays(g.TRIANGLES,0,3);return cv};
 // made ready before it is needed, so the first picture does not cost a jump
 const warm3=px=>{const w=Math.max(64,Math.min(TOP3,Math.round(px)));if(!G3||(G3.cv&&G3.cv.width!==w))cube3(w,0,0)};
+// while the page loads: how long does this computer need for one large picture? it gets the size it can draw in 7 ms, so nothing has to change while the cube turns
+const size3=()=>{cube3(TOP3,1,0);if(!G3.g)return;const b=new Uint8Array(4),a=performance.now();let m=1e9;for(let i=0;i<5&&performance.now()-a<250;i++){const s=performance.now();cube3(TOP3,1,i*.4);G3.g.readPixels(0,0,1,1,G3.g.RGBA,G3.g.UNSIGNED_BYTE,b);if(i)m=Math.min(m,performance.now()-s)}if(m<1e9&&m>7)TOP3=Math.max(1000,Math.round(TOP3*Math.sqrt(7/m)));pace=[0,0,0]};
 // its soft shadow, from a tiny copy that is blurred and drawn large
 const SH3=document.createElement('canvas');SH3.width=SH3.height=160;const shadow3=(c,I,x,y,Z)=>{const s=SH3.getContext('2d');s.globalCompositeOperation='copy';s.filter='blur(5px)';s.drawImage(I,16,16,128,128);s.filter='none';s.globalCompositeOperation='source-in';s.fillStyle='rgba(70,46,8,.42)';s.fillRect(0,0,160,160);c.drawImage(SH3,x-Z/8,y-Z/8+Z*.028,Z*1.25,Z*1.25)};
 
@@ -330,9 +333,10 @@ const disco=(c,X,F,Z,u,flat,black,pz=Z,sh=1)=>{const lit=seg(u,.05,1),D=TB.side*
   // the mirrors are there from the first moment, with the flat square on top of them. it melts away cell by cell, so nothing of it can show around or between the mirrors
   pic();
   if(black){c.save();turn();for(let k=0;k<n*n;k++){const[x,y,p]=at(k);if(p<1){const h=soft(seg(p,0,.55));c.globalAlpha=1-soft(seg(p,.3,1));c.fillStyle=`rgb(${lerp(10,176,h)|0},${lerp(10,116,h)|0},${lerp(10,30,h)|0})`;c.fillRect(x-.4,y-.4,e+.8,e+.8)}}c.restore();return}
-  const zt=c.getTransform().a,R=D*.7072+1,px2=Math.ceil(2*R*zt),A=MELT.a.getContext('2d'),I2=A.createImageData(n,n);for(let k=0;k<n*n;k++){const i=k/n|0,j=k%n,q=(i+j)/(2*n-2)*.6+rnd(k+1)*.12;I2.data[(j*n+i)*4+3]=255*(1-soft(seg(lit,q,q+.28)))}A.putImageData(I2,0,0);
-  if(MELT.b.width!==px2){MELT.b.width=MELT.b.height=px2}const g=MELT.b.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,px2,px2);g.translate(px2/2,px2/2);g.rotate(PI/4);g.imageSmoothingEnabled=false;const w2=D*zt/2;g.drawImage(MELT.a,-w2,-w2,2*w2,2*w2);g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-in';g.imageSmoothingEnabled=true;g.drawImage(IMG.a,0,0,px2,px2);c.drawImage(MELT.b,X-R,dy-R,2*R,2*R)};
-const MELT={a:document.createElement('canvas'),b:document.createElement('canvas')};MELT.a.width=MELT.a.height=12;
+  const zt=c.getTransform().a,R=D*.7072+1,px2=Math.min(1100,Math.ceil(2*R*zt)),zm=px2/(2*R),A=MELT.a.getContext('2d'),I2=A.createImageData(n,n);for(let k=0;k<n*n;k++){const i=k/n|0,j=k%n,q=(i+j)/(2*n-2)*.6+rnd(k+1)*.12;I2.data[(j*n+i)*4+3]=255*(1-soft(seg(lit,q,q+.28)))}A.putImageData(I2,0,0);
+  const g=MELT.b.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,px2,px2);g.translate(px2/2,px2/2);g.rotate(PI/4);g.imageSmoothingEnabled=false;const w2=D*zm/2;g.drawImage(MELT.a,-w2,-w2,2*w2,2*w2);g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-in';g.imageSmoothingEnabled=true;g.drawImage(IMG.a,0,0,px2,px2);c.drawImage(MELT.b,0,0,px2,px2,X-R,dy-R,2*R,2*R)};
+// the melting gold always uses the same picture: making a new one for every size costs frames
+const MELT={a:document.createElement('canvas'),b:document.createElement('canvas')};MELT.a.width=MELT.a.height=12;MELT.b.width=MELT.b.height=1100;
 // a small swing around a point far above the page
 const swing=(c,X,u,fn)=>{const PY=-EY-900;c.save();c.translate(X,PY);c.rotate(u>0?Math.sin(u*2.2)*.012*Math.exp(-u*.55):0);c.translate(-X,-PY);fn(PY-900);c.restore()};
 // a very light gold with a little grain. painted once for each size of the screen and kept
@@ -527,6 +531,6 @@ Promise.all([document.fonts.load('800 50px Geist'),document.fonts.load("500 20px
   // for checking: ?mail=A draws one email alone at its real size, 1200 x 1500
   const u=new URLSearchParams(location.search),q=u.get('shot'),m=MAILS.find(e=>e[0]===u.get('mail'));if(m){document.querySelectorAll('.nav').forEach(e=>e.remove());cv.style.cssText='position:fixed;left:0;top:0;width:1200px;height:1500px';const z=devicePixelRatio;cv.width=1200*z;cv.height=1500*z;X.scale(z,z);m[1](X);shine(X,m[0],2.2);return}
   if(q){const[a,b]=q.split(',').map(Number);cur=a-1;document.querySelectorAll('.nav').forEach(e=>e.remove());paint(Math.min(b,S[cur][1]),1);document.title='done';return}
-  go((+location.hash.slice(1)||1)-1);window.__deck={S,go};setTimeout(()=>{warm3(TOP3);0},250)});
+  size3();go((+location.hash.slice(1)||1)-1);window.__deck={S,go}});
 
 </script></body></html>
