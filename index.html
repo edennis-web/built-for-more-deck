@@ -100,9 +100,11 @@ const lets=(k,s)=>k==='X'&&s==='BUILT'?[...'BUiLT']:[...s];
 const EDG={},EQ=400,edge=(k,l)=>{const key=k+l;if(EDG[key])return EDG[key];const pad=48,H=EQ+2*pad,W=EQ*1.3+2*pad,o=document.createElement('canvas');o.width=W;o.height=H;const c=o.getContext('2d',{willReadFrequently:true});STY[k].d(c,l,pad,pad,EQ,'#000');const d=c.getImageData(0,0,W,H).data,L=[],R=[];
   for(let y=0;y<H;y++){let a=1e9,b=-1e9;for(let x=0;x<W;x++){const v=d[(y*W+x)*4+3]/255;if(v>.02){a=x+1-v-pad;break}}if(a<1e8)for(let x=W-1;x>=0;x--){const v=d[(y*W+x)*4+3]/255;if(v>.02){b=x+v-pad;break}}L.push(a);R.push(b)}
   const l0=Math.min(...L),r0=Math.max(...R);return EDG[key]={L,R,r0,l0}};
+// KA: two slanted feet that meet at the bottom leave a large hole above them, so this pair stands closer (HACKATHON)
+const KERN={KA:-.036};
 // even: once per word, [where each letter starts, total width], in letter heights
 const EVK={},even=(k,s)=>{const key=k+s;if(EVK[key])return EVK[key];const A=lets(k,s),g=STY[k].g,G=g*EQ,X=[0],y0=48,y1=48+EQ;let sp=0;
-  for(let i=1;i<A.length;i++){if(A[i]===' '){sp=1;X.push(X[i-1]);continue}const q=edge(k,A[i]);if(sp){const p=edge(k,A[i-2]);X.push(X[i-2]+p.r0+SPACE*EQ-q.l0);sp=0;continue}const p=edge(k,A[i-1]),D=(SLANT.includes(A[i-1])&&SLANT.includes(A[i])?DS:DP)*EQ,Rf=p.R.map(v=>Math.max(v,p.r0-D)),Lf=q.L.map(v=>Math.min(v,q.l0+D));let m=-1e9;for(let a=y0;a<y1;a++)for(let b=Math.max(y0,Math.ceil(a-G));b<=Math.min(y1-1,a+G);b++)m=Math.max(m,Rf[a]-Lf[b]+Math.sqrt(Math.max(0,G*G-(a-b)*(a-b))));X.push(X[i-1]+m)}
+  for(let i=1;i<A.length;i++){if(A[i]===' '){sp=1;X.push(X[i-1]);continue}const q=edge(k,A[i]);if(sp){const p=edge(k,A[i-2]);X.push(X[i-2]+p.r0+SPACE*EQ-q.l0);sp=0;continue}const p=edge(k,A[i-1]),D=(SLANT.includes(A[i-1])&&SLANT.includes(A[i])?DS:DP)*EQ,Rf=p.R.map(v=>Math.max(v,p.r0-D)),Lf=q.L.map(v=>Math.min(v,q.l0+D));let m=-1e9;for(let a=y0;a<y1;a++)for(let b=Math.max(y0,Math.ceil(a-G));b<=Math.min(y1-1,a+G);b++)m=Math.max(m,Rf[a]-Lf[b]+Math.sqrt(Math.max(0,G*G-(a-b)*(a-b))));X.push(X[i-1]+m+(KERN[A[i-1]+A[i]]||0)*EQ)}
   return EVK[key]=[X.map(v=>v/EQ),(X[X.length-1]+edge(k,A[A.length-1]).r0)/EQ,A]},SPACE=.34;
 const evenT=(c,k,s,x,y,cap,f,dy,from=0)=>{const[P,,A]=even(k,s);A.forEach((l,i)=>l===' '||i<from||STY[k].d(c,l,x+P[i]*cap,y+(dy?dy(i):0),cap,f))};
 const hw=(s,k='H')=>even(k,s)[1];
@@ -212,6 +214,19 @@ const evH=(c,W)=>evMk(c,W)*MH/MW+(1+NC+LEAD+NG)*evCap(c,W);
 const evLogo=(c,e,x,y,W,p=1,q=[1,1,1],r=1,tr)=>{const[,col,f]=TH[e],cap=evCap(c,W),mk=evMk(c,W),F=y+mk*MH/MW,L=LEAD*cap;rise(c,'BUILT',x,F-cap,cap,f,q[0]);rise(c,'FOR',x,F+L,cap,f,q[1]);rise(c,'MORE',x+(wd(c,'FOR')+.34)*cap,F+L,cap,f,q[2]);if(p>0)mark(c,x+W-mk,F,mk*MH/MW,col,p,0,tr);nm(c,e,x,F+L+(1+NG)*cap,W,NC*cap,f,TH[e][0],r)};
 // six square cards roll in and stay where they stop
 const CARDS=(c,t)=>{base(c,LT);const z=446,at=[[314,294,-7],[880,282,5],[1446,298,-4],[474,790,5],[1040,782,-4],[1606,778,-8]];[2,5,1,4,0,3].forEach((n,o)=>{const e=EN[n],[x,y,a]=at[n],p=glide(seg(t,o*.13,o*.13+2.3)),far=(x+EX+z)*(1-p);if(p<=0)return;c.save();c.translate(x-far,y);c.rotate(a*DEG-far/z*PI/2);ground(c,e,-z/2,-z/2,z,z);const W=z-104;evLogo(c,e,-W/2,-evH(c,W)/2,W);c.restore()})};
+// ---------- 4b. the same events, clean: the one line with its one square, and under it the name, as KICKOFF stands on its own slide ----------
+// EW = width of the logo, NCAP = one letter height for all names, so that the longest is exactly as wide as the logo. EG = space between the two
+const EW=480,NCAP=()=>EW/Math.max(...EN.map(e=>hw(e))),EG=.42;
+const CLEAN=(c,t)=>EN.forEach((e,i)=>{const X=i%3*640,Y=(i/3|0)*540,d=i*.12,f=TH[e][2];cell(c,X,Y,640,540,TH[e][0],(w,h)=>{ground(c,e,0,0,w,h);const o=EW/strW(c),n=NCAP(),g=n*EG,x=(w-EW)/2,y=(h-o-g-n)/2;
+  straight(c,x,y,o,f,f,seg(t,d,2+d));riseH(c,e,x,y+o+g,n,f,seg(t,1.3+d,2.3+d))})});
+// ---------- 4c. INNOVATION HACKATHON, three ways: one under the other, the second word on a bar, all inside the square ----------
+const HACK=(c,t)=>{const A_='INNOVATION',B_='HACKATHON',n=NCAP(),g=n*EG;
+  cell(c,0,0,640,1080,CY,(w,h)=>{const o=EW/strW(c),x=(w-EW)/2,y=(h-o-2*g-2*n)/2;straight(c,x,y,o,K,K,seg(t,0,2));riseH(c,A_,x,y+o+g,n,K,seg(t,1.3,2.3));riseH(c,B_,x,y+o+2*g+n,n,K,seg(t,1.45,2.45))});
+  cell(c,640,0,640,1080,LT,(w,h)=>{const o=EW/strW(c),x=(w-EW)/2,pd=n*.3,bh=n+2*pd,y=(h-o-2*g-2*n-2*pd)/2,by=y+o+2*g+n,bw=hw(B_)*n+2*pd,p=seg(t,1.7,2.7),k=glide(seg(p,0,.35)),W=lerp(bh,bw,glide(seg(p,.2,1)));straight(c,x,y,o,K,K,seg(t,.15,2.15));riseH(c,A_,x,y+o+g,n,K,seg(t,1.45,2.45));
+    // the bar is one of our squares that opened
+    if(p>0){c.save();c.beginPath();c.rect(x-pd,by+bh*(1-k),W,bh*k);c.clip();c.fillStyle=CY;c.fillRect(x-pd,by,bw,bh);riseH(c,B_,x,by+pd,n,K,seg(t,1.95,2.95));c.restore()}});
+  cell(c,1280,0,640,1080,CY,(w,h)=>{const z=EW,m=z*.09,F=(h+z)/2,X=w/2,q=rollTo(X,F,z,(1-roll1(seg(t,.3,2)))*(X+z*.8)),W=z-2*m,o=W/strW(c),v=n*W/EW,x=X-z/2+m,y=F-z+m;path(c,q);c.fillStyle=K;c.fill();if(t<2)return;c.save();c.beginPath();c.rect(X-z/2,F-z,z,z);c.clip();
+    straight(c,x,y,o,W_,W_,seg(t,2,3.6));riseH(c,A_,x,F-m-2*v-v*EG,v,CY,seg(t,2.3,3.2));riseH(c,B_,x,F-m-v,v,CY,seg(t,2.45,3.35));c.restore()})};
 // one logo, live: every event washes over the last one. goes round until the slide is left
 const LIVE=(c,t)=>{const P=2.1,n=Math.floor(t/P),q=t-n*P,W=980,x=(1920-W)/2;const one=(i,s,first)=>{const e=EN[i%6];base(c,TH[e][0]);ground(c,e,-EX-2,-EY-2,1924+2*EX,1084+2*EY);evLogo(c,e,x,(1080-evH(c,W))/2,W,pp(s,.1,1.35),first?tt(s,.5):[1,1,1],seg(s,.55,1.25))};
   const k=n?soft(seg(q,0,.75)):1;if(k<1)one(n-1,P,0);c.save();c.beginPath();c.rect(-EX-2,-EY-2,(1924+2*EX)*k,1084+2*EY);c.clip();one(n,q,!n);c.restore()};
@@ -448,7 +463,7 @@ const warm=(set,z,ok)=>set.forEach(([n,f],i)=>setTimeout(()=>{if(ok())still(n,f,
 
 // ---------- the deck ----------
 // [drawing, seconds until everything stands still]
-const S=[[BW,3.5],[EM,3.7],[CARDS,3.1],[ROLLS,900],[NIGHT,900],[NIGHT2,900],[FLAT,900],[PC,900],[MAIL,900],[GRID,900],[WALL,3.2]];
+const S=[[BW,3.5],[EM,3.7],[CARDS,3.1],[CLEAN,3.1],[HACK,3.8],[ROLLS,900],[NIGHT,900],[NIGHT2,900],[FLAT,900],[PC,900],[MAIL,900],[GRID,900],[WALL,3.2]];
 const cv=document.getElementById('c'),X=cv.getContext('2d');let cur=-1,run=0,cap=2,last=0;
 // the picture is 16:9 in the middle, its ground goes on to the edges of any screen. sharp up to twice full HD
 const paint=(t,still)=>{last=t;const W=innerWidth,H=innerHeight,z=Math.min(W/1920,H/1080),q=Math.min(devicePixelRatio,Math.max(1,(still?2:cap)/z)),w=Math.round(W*q),h=Math.round(H*q),k=z*q;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}EX=(w/k-1920)/2;EY=(h/k-1080)/2;X.setTransform(k,0,0,k,EX*k,EY*k);X.globalAlpha=1;X.globalCompositeOperation='source-over';S[cur][0](X,t,still);
