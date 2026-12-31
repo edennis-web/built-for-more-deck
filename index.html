@@ -288,7 +288,10 @@ const TINT={KICKOFF:['#FDECB4','#F9DB88'],INNOVATION:['#BFE6FB','#74C9F6'],TOGET
 // the light on the disco cube: small squares that turn, grow and shrink like stars. x, y, size, start
 const SPK=[[92,-92,34,0],[152,-136,17,.75],[150,-44,12,1.4],[-104,-104,20,1.1],[-120,82,13,.35]];
 const spark=(c,x,y,t)=>{if(t<=0)return;SPK.forEach(([a,b,r,d])=>{const u=t-d;if(u<0)return;const k=Math.pow(Math.sin(u*PI/2.2),2);if(k<.004)return;c.save();c.translate(x+a,y+b);c.rotate(PI/4+soft((u/2.2)%1)*PI/2);c.fillStyle='#F2A900';c.fillRect(-r*k,-r*k,2*r*k,2*r*k);c.restore()})};
-const GRID=(c,t)=>{base(c,LT);Object.keys(SH).forEach((e,i)=>{const d=i*.16,x=320+i%3*640,y=(i/3|0)*540+236,p=seg(t,d,2+d);if(e==='KICKOFF'){c.fillStyle='#EFC766';c.fillRect(x-2.5,-EY-2,5,(y-172*.982+EY+2)*glide(seg(t,0,.6)))}draw(c,SH[e],x,y,172,ladder(TINT[e]),p);if(e==='KICKOFF'){spark(c,x,y,t-1.9)}riseM(c,e,x-hw(e,'M')*15/2,y+226,15,K,seg(t,d+1.2,d+2))})};
+// what the small disco square hangs on: a thin thread that falls in a soft curve and moves a little, tied with a small knot into a see-through square that lies over the corner, so that the two hold each other like the squares of the plaid. y = the corner
+const softThread=(c,x,y,t)=>{const y0=-EY-12,ye=y+5,L=ye-y0,w=Math.sin(t*.9)*5,g=glide(seg(t,0,.8)),cp=soft(seg(t,1.25,1.85)),A='#E39A22';if(cp>0){c.save();c.globalCompositeOperation='multiply';path(c,[x,ye,44*cp,PI/4]);c.fillStyle='#F6C860';c.fill();c.restore()}
+  c.save();c.beginPath();c.rect(x-200,y0,400,L*g+3);c.clip();c.beginPath();c.moveTo(x+30+w,y0);c.bezierCurveTo(x+44+w,y0+L*.42,x-34-w*1.6,y0+L*.5,x,ye);c.strokeStyle=A;c.lineWidth=3.5;c.lineCap='round';c.stroke();c.restore();if(cp>0){path(c,[x,ye,13*cp,PI/4]);c.fillStyle=A;c.fill()}};
+const GRID=(c,t)=>{base(c,LT);Object.keys(SH).forEach((e,i)=>{const k=e==='KICKOFF',d=i*.16,x=320+i%3*640,y0=(i/3|0)*540+236,r=k?150:172,y=k?y0+22:y0,p=seg(t,d,2+d);draw(c,SH[e],x,y,r,ladder(TINT[e]),p);if(k){softThread(c,x,y-r*.982,t);spark(c,x,y,t-1.9)}riseM(c,e,x-hw(e,'M')*15/2,y0+226,15,K,seg(t,d+1.2,d+2))})};
 // ---------- 7. the same shapes very large, as posters ----------
 const PO=[['INNOVATION',CY,'#E9F7FF',.0,W_],['TOGETHER','#FF4A23','#FFC2B0',0,W_],['GROWTH',DB,'#8CC4FF',0,W_]];
 const WALL=(c,t)=>PO.forEach(([e,bg,ti,_,ink_],i)=>cell(c,i*640,0,640,1080,bg,(w,h)=>{const d=i*.18,at_=[[w/2,h*.475,415],[w,h*.43,440],[w/2-230,h*.555,470]][i];
@@ -338,13 +341,15 @@ const paleGold=c=>{paleMake(c);c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(
 const OFFX=(c,x,cap)=>{const w=s=>wd(c,s),f=w('F'),ff=w('FF')-f;return[x,x+(w('OFF')-w('FF'))*cap,x+(w('OFF')-w('FF')+ff)*cap]};
 const sign=(c,t,x=1690)=>{const a=seg(t,2.2,3);if(a>0){c.save();c.globalAlpha=soft(a);airis(c,x,80,170,K);c.restore()}};
 // ---------- 5. Kickoff: the three squares of the logo roll in behind the word. the last one stops on its corner, the thread catches it and it becomes the disco cube that goes on turning ----------
-// go = the square comes in and writes the line, end = it stands at its end, out = it leaves the logo, land = it stands on the floor, at = the thread catches it. W = width of KICKOFF
-const R5={F:1000,H:750,X:1512,big:1010,W:1050,go:.9,end:2.3,out:2.5,land:3.3,at:4.6};let ST5=null;
+// go = the square comes in and writes the line, end = it stands at its end, out = it leaves the logo, at = the thread catches it. W = width of KICKOFF
+const R5={F:1000,H:750,X:1512,big:1010,W:1050,go:.9,end:2.3,out:2.45,at:4.6};let ST5=null;
 const ROLLS=(c,t)=>{const{F,H,X,big,W}=R5,cap=W/hw('KICKOFF'),k=H/MH,x=X-pose(2)[0]*k,at_=R5.at,u=t-at_,q=put(pose(2),x,F,k),Z=q[2]/TB.side,lw=540,o=lw/strW(c),fl=F-cap-36,tr=Math.max(1.55,(x+EX)/k+.9);
-  // the one square of the logo jumps out of the line, gets larger and more and more gold, lands on the floor as the first of the three and rolls on. nothing stays at the end of the line
-  const back=c=>{OX=0;base(c,LT);const r=seg(t,R5.land,at_-.05),v=2*(.9*(r-2*r*r+r*r*r)+r*r*(3-2*r));if(t>=R5.land)gmark(c,x,F,H,(tr+v)/(tr+2),0,u>0);
-    if(t>=R5.out){line(c,80,fl-o,o,K,[1,1,1]);if(t<R5.land){const f=seg(t,R5.out,R5.land),s=lerp(o,k,Math.pow(f,1.7)),a=PI*soft(f*.5+f*f*.5),y=lerp(fl,F,f*f)-half(s,a)-Math.sin(PI*f)*46,Q=[lerp(80+lw-o/2,x+k/2,f),y,s,a],h=s*.7072+1,w=1-soft(seg(f,.1,.6));gold(c,Q,IMG.a,[Q[0]-h,Q[1]-h,2*h,2*h]);path(c,Q);c.fillStyle=`rgba(255,247,224,${.5*(1-w)})`;c.fill();if(w>0){c.globalAlpha=w;path(c,Q);c.fillStyle=K;c.fill();c.globalAlpha=1}}}
-    else straight(c,80,fl-o,o,K,K,seg(t,R5.go,R5.end));
+  // the one square of the logo leaves the end of the line, rolls on, gets larger and more and more gold, and is the first, the second and the third square on its way: one single move, without a stop. nothing stays at the end of the line
+  // u = where it is: -1 = in the logo, 0 1 2 = the three squares. her = a curve from a to b that starts with speed p and ends with speed q
+  const her=(a,b,p,q,f)=>{const g=f*f,h=g*f;return(2*h-3*g+1)*a+(h-2*g+f)*p+(3*g-2*h)*b+(h-g)*q};
+  const back=c=>{OX=0;base(c,LT);const r=seg(t,R5.out,at_-.02),v=3*r*r*(3-2*r)-1;if(v>=0)gmark(c,x,F,H,(tr+v)/(tr+2),0,u>0);
+    else if(t>=R5.out){const f=v+1,s=her(o,k,150,k*Math.log(GR),f),a=her(-PI/2,0,1.2,ST,f),fy=her(fl,F,60,0,f),Q=[her(80+lw-o/2,x+k/2,480,half(k*GR,ST),f),fy-half(s,a),s,a],h=s*.7072+1,w=1-soft(seg(f,.04,.5));gold(c,Q,IMG.a,[Q[0]-h,Q[1]-h,2*h,2*h]);path(c,Q);c.fillStyle=`rgba(255,247,224,${.5*(1-w)})`;c.fill();if(w>0){c.globalAlpha=w;path(c,Q);c.fillStyle=K;c.fill();c.globalAlpha=1}}
+    if(t>=R5.out)line(c,80,fl-o,o,K,[1,1,1]);else straight(c,80,fl-o,o,K,K,seg(t,R5.go,R5.end));
     riseH(c,'KICKOFF',80,F-cap,cap,K,seg(t,.3,1.4))};
   // once the words and squares stand still they are painted one last time and kept
   if(u<=0)back(c);else{const{width:w,height:h}=c.canvas;if(!ST5||ST5.width!==w||ST5.height!==h){ST5=document.createElement('canvas');ST5.width=w;ST5.height=h;const o=ST5.getContext('2d');o.setTransform(c.getTransform());back(o)}c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(ST5,0,0);c.restore()}
