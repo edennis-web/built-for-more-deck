@@ -331,18 +331,23 @@ const paleGold=c=>{paleMake(c);c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(
 const OFFX=(c,x,cap)=>{const w=s=>wd(c,s),f=w('F'),ff=w('FF')-f;return[x,x+(w('OFF')-w('FF'))*cap,x+(w('OFF')-w('FF')+ff)*cap]};
 const sign=(c,t,x=1690)=>{const a=seg(t,2.2,3);if(a>0){c.save();c.globalAlpha=soft(a);airis(c,x,80,170,K);c.restore()}};
 // ---------- 5. Kickoff: the three squares of the logo roll in behind the word. the last one stops on its corner, the thread catches it and it becomes the disco cube that goes on turning ----------
-const R5={F:0,H:450,X:1440,big:700};let ST5=null;
-const ROLLS=(c,t)=>{const{H,X,big}=R5,cap=1760/hw('KICKOFF'),top=1000-cap,F=top-40,k=H/MH,x=X-pose(2)[0]*k,at_=2.7,u=t-at_,q=put(pose(2),x,F,k),Z=q[2]/TB.side;
-  const back=c=>{OX=0;base(c,LT);gmark(c,x,F,H,roll1(seg(t,0,2.55)),0,u>0);riseH(c,'KICKOFF',80,top,cap,K,seg(t,.3,1.5))};
+// go = the square comes in and writes the line, end = it stands at its end, out = it leaves the logo, land = it stands on the floor, at = the thread catches it. W = width of KICKOFF
+const R5={F:1000,H:750,X:1512,big:1010,W:1050,go:.9,end:2.3,out:2.5,land:3.3,at:4.6};let ST5=null;
+const ROLLS=(c,t)=>{const{F,H,X,big,W}=R5,cap=W/hw('KICKOFF'),k=H/MH,x=X-pose(2)[0]*k,at_=R5.at,u=t-at_,q=put(pose(2),x,F,k),Z=q[2]/TB.side,lw=430,o=lw/strW(c),tr=Math.max(1.55,(x+EX)/k+.9);
+  // the one square of the logo falls out of the line, gets larger and more and more gold, lands on the floor as the first of the three and rolls on. nothing stays at the end of the line
+  const back=c=>{OX=0;base(c,LT);const r=seg(t,R5.land,at_-.05),v=2*(.9*(r-2*r*r+r*r*r)+r*r*(3-2*r));if(t>=R5.land)gmark(c,x,F,H,(tr+v)/(tr+2),0,u>0);
+    if(t>=R5.out){line(c,80,80,o,K,[1,1,1]);if(t<R5.land){const f=seg(t,R5.out,R5.land),s=lerp(o,k,Math.pow(f,1.7)),a=3*PI/2*(f*.4+f*f*.6),y=lerp(80+o/2,F-k/2,f*f*.85+f*.15),Q=[lerp(80+lw-o/2,x+k/2,f),Math.min(y,F-half(s,a)),s,a],h=s*.7072+1,w=1-soft(seg(f,.1,.6));gold(c,Q,IMG.a,[Q[0]-h,Q[1]-h,2*h,2*h]);path(c,Q);c.fillStyle=`rgba(255,247,224,${.5*(1-w)})`;c.fill();if(w>0){c.globalAlpha=w;path(c,Q);c.fillStyle=K;c.fill();c.globalAlpha=1}}}
+    else straight(c,80,80,o,K,K,seg(t,R5.go,R5.end));
+    riseH(c,'KICKOFF',80,F-cap,cap,K,seg(t,.3,1.4))};
   // once the words and squares stand still they are painted one last time and kept
   if(u<=0)back(c);else{const{width:w,height:h}=c.canvas;if(!ST5||ST5.width!==w||ST5.height!==h){ST5=document.createElement('canvas');ST5.width=w;ST5.height=h;const o=ST5.getContext('2d');o.setTransform(c.getTransform());back(o)}c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(ST5,0,0);c.restore()}
   if(u<0)warm3(Math.max(big,Z)*c.getTransform().a);
   // the thread hangs a little further to the right. it reaches the square at a slant, lifts it and lets it swing over like a pendulum until it hangs straight. dx: how far, more on a wide screen, and never over the edge
-  if(t>1.9){const dx=14+Math.min(44,Math.max(0,EX)*.4),w=Math.max(0,u),v=soft(seg(w,.9,2.7)),ZZ=lerp(Z,big,v),P=lerp(F-H-TB.top*Z,F-.885*big,v),y0=-EY-900,ya=P+TB.top*ZZ,off=-dx*Math.exp(-1.3*w)*(Math.cos(1.9*w)+1.3/1.9*Math.sin(1.9*w)),up=-30*Math.pow(Math.sin(PI*seg(w,.1,2.7)),2),yt=ya+up,ph=Math.atan2(-off,yt-y0);
-    c.save();c.translate(X+dx,y0);c.rotate(ph);cord(c,0,0,lerp(-EY-20-y0,Math.hypot(off,yt-y0)+3,glide(seg(t,1.9,at_))));c.restore();
+  if(t>at_-.8){const dx=14+Math.min(44,Math.max(0,EX)*.4),w=Math.max(0,u),v=soft(seg(w,.9,2.7)),ZZ=lerp(Z,big,v),P=lerp(F-H-TB.top*Z,F-.885*big,v),y0=-EY-900,ya=P+TB.top*ZZ,off=-dx*Math.exp(-1.3*w)*(Math.cos(1.9*w)+1.3/1.9*Math.sin(1.9*w)),up=-30*Math.pow(Math.sin(PI*seg(w,.1,2.7)),2),yt=ya+up,ph=Math.atan2(-off,yt-y0);
+    c.save();c.translate(X+dx,y0);c.rotate(ph);cord(c,0,0,lerp(-EY-20-y0,Math.hypot(off,yt-y0)+3,glide(seg(t,at_-.8,at_))));c.restore();
     c.save();c.translate(X+dx+off,yt);c.rotate(ph*soft(seg(w,0,.8)));c.translate(-X,-ya);
     if(u>0)disco(c,X,P,ZZ,u,()=>{const r=q[2]*.7072;gold(c,[X,F-H/2,q[2],PI/4],IMG.a,[X-r,F-H/2-r,2*r,2*r])},0,Math.max(big,Z));c.restore()}
-  const w=660,o=w/strW(c),aw=170,la=soft(seg(t,2.4,3.2));straight(c,80,F-o,o,K,K,seg(t,1.8,3.3));if(la>0){c.save();c.globalAlpha=la;airis(c,80,80,aw,K);c.restore()}};
+  const la=soft(seg(t,.1,.9)),aw=124;if(la>0){c.save();c.globalAlpha=la;airis(c,1840-aw,80,aw,K);c.restore()}};
 // ---------- 6. Kickoff at night: the square rolls along the top of the word, stops on its corner, the thread catches it there and it becomes the disco cube. a little gold dust catches its light ----------
 const NT={X:1420,z:236,F:1000,big:830,P:22};
 // a little gold dust that catches the light, few and small, most of it near the cube
